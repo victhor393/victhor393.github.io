@@ -1,0 +1,2684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Regional Jet Comparator (1983–2032)</title>
+  <style>
+    :root {
+      --bg: #071324;
+      --surface: #0d1d34;
+      --surface-2: #142844;
+      --border: #1f3a5f;
+      --text: #e2f1ff;
+      --text-muted: #8ab4d8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --danger: #f43f5e;
+      --warn: #f59e0b;
+      --ok: #10b981;
+      --radius: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    /* Header & Primary Toolbar */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101e;
+      font-weight: 800;
+      font-size: 10.5px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.06em;
+    }
+    .brand h1 { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand .subtitle { font-size: 11px; color: var(--text-muted); }
+
+    .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .control-pill {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+    }
+    .control-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 0 6px;
+      font-weight: 700;
+    }
+
+    button, select {
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text);
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 9px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    button:hover { background: rgba(255,255,255,0.08); }
+    button.active {
+      background: var(--accent);
+      color: #06101e;
+      font-weight: 700;
+    }
+    .btn-outline {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      outline: none;
+    }
+    select option { background: var(--surface); color: var(--text); }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+    /* CAD Layers Popover */
+    .popover-wrap { position: relative; }
+    .popover-panel {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      width: 280px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.48);
+      z-index: 80;
+    }
+    .popover-panel.open { display: block; }
+    .layer-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      cursor: pointer;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .layer-item:hover { background: var(--surface-2); }
+    .layer-item input { accent-color: var(--accent); cursor: pointer; }
+
+    /* Workspace Layout */
+    .workspace { display: flex; min-height: calc(100vh - 96px); }
+    .sidebar {
+      width: 274px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      transition: width 0.2s ease, opacity 0.2s ease;
+      overflow: hidden;
+    }
+    .sidebar.collapsed { width: 0; border-right: none; opacity: 0; pointer-events: none; }
+    .sidebar-section { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .sidebar-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 7px;
+    }
+    .preset-grid { display: grid; grid-template-columns: 1fr; gap: 4px; }
+    .preset-chip {
+      font-size: 11px;
+      padding: 5px 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .preset-chip.active, .preset-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .fleet-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .fleet-group-hdr {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 8px 2px 3px;
+      letter-spacing: 0.05em;
+    }
+    .fleet-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11.5px;
+    }
+    .fleet-item:hover { background: var(--surface-2); }
+    .fleet-item input { accent-color: var(--accent); cursor: pointer; }
+    .fleet-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .fleet-len { margin-left: auto; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
+
+    /* Main Column */
+    .main-col {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255,255,255,0.02);
+    }
+    .card-title { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    .pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .sub-controls {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.015);
+    }
+
+    .svg-stage {
+      width: 100%;
+      overflow: auto;
+      max-height: 70vh;
+      background: var(--bg);
+      position: relative;
+    }
+    .svg-stage svg { display: block; margin: 0 auto; }
+
+    /* Delta Cards */
+    .delta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+    }
+    .delta-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .delta-card .d-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .delta-card .d-val { font-size: 14.5px; font-weight: 700; font-family: var(--font-mono); margin-top: 2px; color: var(--accent); }
+    .delta-card .d-sub { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Docked Collapsible Analytics Drawer */
+    .drawer-body.collapsed { display: none; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      user-select: none;
+    }
+    th:hover { color: var(--accent); }
+    tbody tr { cursor: pointer; transition: background 0.12s; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
+    tbody tr.selected-row { background: rgba(56, 189, 248, 0.16); }
+    .mono { font-family: var(--font-mono); }
+
+    .fam-tag {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .fam-gulfstream { background: rgba(56,189,248,0.18); color: #38bdf8; }
+    .fam-falcon { background: rgba(168,85,247,0.18); color: #c084fc; }
+    .fam-embraer { background: rgba(16,185,129,0.18); color: #34d399; }
+    .fam-vip { background: rgba(245,158,11,0.18); color: #fbbf24; }
+    .fam-benchmark { background: rgba(148,163,184,0.18); color: #cbd5e1; }
+
+    .rankings-wrap { padding: 14px; display: flex; flex-direction: column; gap: 7px; }
+    .rank-row {
+      display: grid;
+      grid-template-columns: 185px 1fr 95px;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      padding: 3px 6px;
+      border-radius: 6px;
+    }
+    .rank-row:hover { background: var(--surface-2); }
+    .rank-bar-bg {
+      height: 13px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .rank-bar-fill { height: 100%; border-radius: 999px; }
+
+    .dossier-grid {
+      padding: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .dossier-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .dossier-box h3 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+    }
+    .kv-list {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 5px 12px;
+      font-size: 12px;
+    }
+    .kv-k { color: var(--text-muted); }
+    .kv-v { font-weight: 600; font-family: var(--font-mono); text-align: right; }
+
+    /* Hover HUD Tooltip */
+    .hud-tooltip {
+      position: fixed;
+      z-index: 120;
+      pointer-events: none;
+      display: none;
+      background: rgba(6, 16, 30, 0.96);
+      border: 1px solid var(--accent);
+      color: #f1f5f9;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.45;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+      min-width: 245px;
+    }
+    .hud-title { color: #38bdf8; font-weight: 700; margin-bottom: 3px; }
+    .hud-ok { color: #10b981; font-weight: 700; }
+
+    .ac-clickable { cursor: pointer; }
+    .bay-hover { cursor: crosshair; }
+    .error-banner {
+      display: none;
+      background: #7f1d1d;
+      color: #fecaca;
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    @media (max-width: 860px) {
+      .workspace { flex-direction: column; }
+      .sidebar { width: 100%; max-height: 260px; border-right: none; border-bottom: 1px solid var(--border); }
+      .sidebar.collapsed { max-height: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner"></div>
+  <div id="hudTooltip" class="hud-tooltip"></div>
+
+  <!-- HEADER & PRIMARY TOOLBAR -->
+  <header class="app-header">
+    <div class="header-row">
+      <div class="brand">
+        <button id="toggleSidebarBtn" class="btn-outline" title="Toggle Fleet Sidebar">☰ Fleet</button>
+        <span class="brand-badge">RJ COMP</span>
+        <div>
+          <h1>Regional Jet Comparator</h1>
+          <div class="subtitle">1:1 scale comparison across 41 airliners, business-jet derivatives, and donor airframes (1983–2032)</div>
+        </div>
+      </div>
+
+      <div class="toolbar-group">
+        <div class="control-pill" id="viewTabs">
+          <button data-view="side" class="active">Side Profile</button>
+          <button data-view="top">Top-Down Planform</button>
+          <button data-view="ghost">1:1 Ghost Overlay</button>
+          <button data-view="cabin">Cabin Barrels</button>
+        </div>
+
+        <div class="control-pill">
+          <span class="control-label">Theme</span>
+          <select id="themeSelect" aria-label="Theme">
+            <option value="aeroCadDark">Aero-CAD Dark</option>
+            <option value="classicBlueprint">Classic Blueprint</option>
+            <option value="lightTechnical">Technical Paper Light</option>
+            <option value="phosphorHud">Avionics Phosphor HUD</option>
+            <option value="cockpitAmber">Cockpit Amber</option>
+            <option value="gulfstreamHouse">Gulfstream House</option>
+            <option value="dassaultHouse">Dassault House</option>
+            <option value="embraerHouse">Embraer House</option>
+          </select>
+        </div>
+
+        <div class="popover-wrap">
+          <button id="layersBtn" class="btn-outline">CAD Layers ▾</button>
+          <div id="layersPopover" class="popover-panel">
+            <div style="font-size:10.5px;font-weight:700;color:var(--accent);margin-bottom:6px;text-transform:uppercase;">Blueprint Overlays</div>
+            <label class="layer-item"><input type="checkbox" data-layer="datumGuides" checked /> Window &amp; Floor Guides</label>
+            <label class="layer-item"><input type="checkbox" data-layer="noseCallouts" /> Nose Labels</label>
+            <label class="layer-item"><input type="checkbox" data-layer="exitSpacing" checked /> Part 25 Exit Spacing</label>
+            <label class="layer-item"><input type="checkbox" data-layer="stretchPlugs" /> Stretch Plugs</label>
+            <label class="layer-item"><input type="checkbox" data-layer="tailstrike" /> Tailstrike Line</label>
+            <label class="layer-item"><input type="checkbox" data-layer="dimensions" checked /> Wing Station</label>
+            <label class="layer-item"><input type="checkbox" data-layer="livery" checked /> Livery Cheatlines</label>
+          </div>
+        </div>
+
+        <button id="exportSvgBtn" class="btn-outline" title="Export current SVG diagram">Export SVG</button>
+      </div>
+    </div>
+
+    <div class="header-row">
+      <div class="toolbar-group">
+        <div class="control-pill" id="alignGroup">
+          <span class="control-label">Align</span>
+          <button data-align="nose" class="active">Nose</button>
+          <button data-align="wing">Wingbox</button>
+          <button data-align="tail">Tail</button>
+        </div>
+
+        <div class="control-pill" id="pitchGroup">
+          <span class="control-label">Seat Pitch</span>
+          <button data-pitch="28">28" HD</button>
+          <button data-pitch="29" class="active">29" HD</button>
+          <button data-pitch="31">31" Comfort</button>
+        </div>
+
+        <div class="control-pill">
+          <span class="control-label">Zoom</span>
+          <input id="zoomRange" type="range" min="4.5" max="9.5" step="0.1" value="7.4" style="width:96px;" />
+          <span id="zoomVal" class="mono" style="font-size:11px;padding:0 6px;color:var(--accent);">7.40 px/ft</span>
+        </div>
+      </div>
+
+      <div style="font-size:11px;color:var(--text-muted);">
+        Hover any window or door for station details; click any aircraft for specs.
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="workspace">
+    <!-- Collapsible Left Fleet Sidebar -->
+    <aside id="fleetSidebar" class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">Quick Presets</div>
+        <div class="preset-grid" id="presetGrid"></div>
+      </div>
+      <div class="fleet-list" id="fleetList"></div>
+    </aside>
+
+    <!-- Main CAD & Analytics Column -->
+    <main class="main-col">
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span id="stageTitle">Side Profile</span>
+            <span id="stageCount" class="pill">9 Aircraft</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);" id="stageSub">1:1 scale</div>
+        </div>
+
+        <div id="subControls" class="sub-controls" style="display:none;"></div>
+        <div id="presetBar" class="preset-bar" style="display:none;"></div>
+
+        <div class="svg-stage" id="svgStage"></div>
+        <div id="deltaGrid" class="delta-grid" style="display:none;"></div>
+      </section>
+
+      <!-- Docked Collapsible Analytics Drawer -->
+      <section class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button id="toggleDrawerBtn" class="btn-outline" style="padding:4px 8px;font-size:11px;">▾ Analytics</button>
+            <div class="control-pill" id="analyticsTabs">
+              <button data-tab="matrix" class="active">Specification Matrix</button>
+              <button data-tab="rankings">Metric Rankings</button>
+              <button data-tab="dossier">Aircraft Dossier</button>
+            </div>
+          </div>
+          <div id="analyticsRight" style="display:flex;align-items:center;gap:8px;"></div>
+        </div>
+        <div id="analyticsBody" class="drawer-body"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // =========================================================================
+    // 1. 8 CAD & AIRLINE LIVERY THEMES
+    // =========================================================================
+    const THEMES = {
+      aeroCadDark: {
+        name: 'Aero-CAD Dark', livery: false,
+        bg: '#071324', surface: '#0d1d34', surface2: '#142844', border: '#1f3a5f',
+        text: '#e2f1ff', muted: '#8ab4d8', accent: '#38bdf8', accent2: '#818cf8',
+        grid: '#132a47', fuseFill: '#0e2542', fuseStroke: '#cde7ff', winFill: '#040c18',
+        tailColor: '#1d4ed8', cheat1: '#38bdf8', cheat2: '#818cf8', wingFill: '#122c4d'
+      },
+      classicBlueprint: {
+        name: 'Classic Blueprint', livery: false,
+        bg: '#0c2d5c', surface: '#10376e', surface2: '#164485', border: '#2a5ea6',
+        text: '#f0f7ff', muted: '#9ec5f8', accent: '#7dd3fc', accent2: '#bae6fd',
+        grid: '#194a8d', fuseFill: '#113a73', fuseStroke: '#ffffff', winFill: '#071e40',
+        tailColor: '#2563eb', cheat1: '#7dd3fc', cheat2: '#ffffff', wingFill: '#17488a'
+      },
+      lightTechnical: {
+        name: 'Technical Paper Light', livery: false,
+        bg: '#f8fafc', surface: '#ffffff', surface2: '#f1f5f9', border: '#cbd5e1',
+        text: '#0f172a', muted: '#475569', accent: '#0284c7', accent2: '#4f46e5',
+        grid: '#e2e8f0', fuseFill: '#ffffff', fuseStroke: '#1e293b', winFill: '#1e293b',
+        tailColor: '#0284c7', cheat1: '#0284c7', cheat2: '#64748b', wingFill: '#e2e8f0'
+      },
+      phosphorHud: {
+        name: 'Avionics Phosphor HUD', livery: false,
+        bg: '#04120b', surface: '#071d12', surface2: '#0c2b1c', border: '#164d32',
+        text: '#d1fae5', muted: '#6ee7b7', accent: '#10b981', accent2: '#34d399',
+        grid: '#0c2e1d', fuseFill: '#061a10', fuseStroke: '#34d399', winFill: '#020a06',
+        tailColor: '#059669', cheat1: '#10b981', cheat2: '#6ee7b7', wingFill: '#0b291a'
+      },
+      cockpitAmber: {
+        name: 'Cockpit Amber', livery: false,
+        bg: '#140c04', surface: '#1f1307', surface2: '#2d1c0b', border: '#543514',
+        text: '#fef3c7', muted: '#fcd34d', accent: '#f59e0b', accent2: '#fb923c',
+        grid: '#2b1a09', fuseFill: '#1c1106', fuseStroke: '#fbbf24', winFill: '#0b0602',
+        tailColor: '#d97706', cheat1: '#f59e0b', cheat2: '#fb923c', wingFill: '#291808'
+      },
+      gulfstreamHouse: {
+        name: 'Gulfstream House', livery: true,
+        bg: '#eef4fa', surface: '#ffffff', surface2: '#e2ecf5', border: '#cbd5e1',
+        text: '#0f294a', muted: '#475569', accent: '#1d4ed8', accent2: '#b45309',
+        grid: '#dce6f2', fuseFill: '#ffffff', fuseStroke: '#0f294a', winFill: '#0f172a',
+        tailColor: '#0f294a', cheat1: '#0f294a', cheat2: '#d97706', wingFill: '#dbe4f0'
+      },
+      dassaultHouse: {
+        name: 'Dassault House', livery: true,
+        bg: '#f3f1f8', surface: '#ffffff', surface2: '#ebe7f4', border: '#d2c9e6',
+        text: '#1e1b4b', muted: '#4c4669', accent: '#6d28d9', accent2: '#0284c7',
+        grid: '#e4dff0', fuseFill: '#ffffff', fuseStroke: '#1e1b4b', winFill: '#0f172a',
+        tailColor: '#1e1b4b', cheat1: '#6d28d9', cheat2: '#0284c7', wingFill: '#dfd9ee'
+      },
+      embraerHouse: {
+        name: 'Embraer House', livery: true,
+        bg: '#081826', surface: '#0e2438', surface2: '#15344f', border: '#21496b',
+        text: '#ecfeff', muted: '#7dd3fc', accent: '#10b981', accent2: '#0ea5e9',
+        grid: '#13314a', fuseFill: '#f8fafc', fuseStroke: '#0c4a6e', winFill: '#081826',
+        tailColor: '#0369a1', cheat1: '#10b981', cheat2: '#0284c7', wingFill: '#cbd5e1'
+      }
+    };
+
+    const FAMILY_COLORS = {
+      gulfstream: '#38bdf8',
+      falcon: '#c084fc',
+      embraer: '#34d399',
+      vip: '#fbbf24',
+      benchmark: '#94a3b8'
+    };
+
+    // =========================================================================
+    // 2. AUTHENTIC FAMILY-SPECIFIC WINDOW & NOSE PROFILE METADATA
+    // =========================================================================
+    const WIN_SPECS = {
+      gulf_oval:   { w: 2.33, h: 1.56, r: 0.75, desc: '2.33\' × 1.56\'' },
+      falcon_6x:   { w: 1.56, h: 2.02, r: 0.36, desc: '1.56\' × 2.02\'' },
+      falcon_8x:   { w: 1.04, h: 1.40, r: 0.34, desc: '1.04\' × 1.40\'' },
+      falcon_10x:  { w: 1.62, h: 2.12, r: 0.38, desc: '1.62\' × 2.12\'' },
+      praetor_win: { w: 1.08, h: 1.42, r: 0.28, desc: '1.08\' × 1.42\'' },
+      airliner_sm: { w: 0.94, h: 1.28, r: 0.26, desc: '0.94\' × 1.28\'' },
+      airliner_lg: { w: 1.12, h: 1.50, r: 0.28, desc: '1.12\' × 1.50\'' }
+    };
+
+    const NOSE_META = {
+      gulf_g7:    { tag: 'Gulfstream G-IV/V/VII Ogive' },
+      gulf_g8:    { tag: 'Gulfstream G-VIII Ogive' },
+      falcon_6x:  { tag: 'Falcon 6X' },
+      falcon_8x:  { tag: 'Falcon 900/7X/8X' },
+      falcon_10x: { tag: 'Falcon 10X' },
+      praetor:    { tag: 'Praetor / ERJ-550' },
+      erj145:     { tag: 'ERJ-145 Family' },
+      crj:        { tag: 'Challenger / CRJ' },
+      e195_e2:    { tag: 'Airliner Nose Profile' },
+      a220:       { tag: 'A220' }
+    };
+
+    function repW(n) { return Array(n).fill('W').join(','); }
+
+    // =========================================================================
+    // 3. AIRCRAFT CATALOG (41 AIRCRAFT, 1983–2032)
+    //    `len` = overall length; `tailOverhang` = empennage overhang past APU tailcone.
+    // =========================================================================
+    const FLEET = [
+      // --- GULFSTREAM LEGACY RJs (1990s–2000s, 4) ---
+      {
+        id: 'GIVC', name: 'Gulfstream IV-C / SP-C', family: 'gulfstream', eis: 1991, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 88.3, tailOverhang: 7.5, span: 77.8, fusH: 7.90, fusW: 7.90, gearH: 3.9, finAboveCrown: 12.6,
+        noseProfile: 'gulf_g7', noseLen: 13.8, tailLen: 19.0, tailType: 't-tail', finRoot: 13.0, finTip: 6.4, finSweep: 39, hStabSpan: 28.0,
+        winStyle: 'gulf_oval', l1X: 16.8, startX: 24.4, pitch: 6.10, doorW: 2.40, chain: 'L1,W,W,W,E,W,W',
+        wingCenter: 44.5, wingRootChord: 17.2, wingTipChord: 4.6, wingSweep: 27.7, wingtips: 'winglet', wArea: 950,
+        nacX: 62.2, nacOD: 4.5, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 87, cabH: 73, usableCab: 31.0, layout: '1+2', maxPax: 36, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 74600, oew: 36800, range: 3750, mach: 0.80, engines: '2× RR Tay 611-8 (13.85k)', engCount: 2, thrustEa: 13850,
+        note: 'Forstmann-era low-investment unstretched G-IV/SP regional proof-of-concept (33–36 pax 1+2) before the 50-seat RJ market was proven.'
+      },
+      {
+        id: 'GIVLC', name: 'Gulfstream IV-LC (G4500)', family: 'gulfstream', eis: 1995, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 98.3, tailOverhang: 7.5, span: 77.8, fusH: 7.90, fusW: 7.90, gearH: 4.0, finAboveCrown: 12.6,
+        noseProfile: 'gulf_g7', noseLen: 13.8, tailLen: 19.5, tailType: 't-tail', finRoot: 13.0, finTip: 6.4, finSweep: 39, hStabSpan: 28.0,
+        winStyle: 'gulf_oval', l1X: 16.8, startX: 22.8, pitch: 4.85, doorW: 2.45, chain: 'L1,W,W,W,W,W,W,E,W,W,W',
+        wingCenter: 50.5, wingRootChord: 17.2, wingTipChord: 4.6, wingSweep: 27.7, wingtips: 'winglet', wArea: 950,
+        nacX: 71.2, nacOD: 4.5, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 32, w: 10.0, lbl: '+10\' FWD' }],
+        cabW: 87, cabH: 73, usableCab: 42.5, layout: '1+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 74600, oew: 39000, range: 3000, mach: 0.80, engines: '2× RR Tay 611-8C (13.85k)', engCount: 2, thrustEa: 13850,
+        note: 'Stretched (+10\') 50-seat 1+2 CRJ100 rival renamed G4500 in 2005 with PlaneView avionics. Overpowered Tay hot-rod that thrived in cheap-oil 1990s (often 60k lb fee-derated).'
+      },
+      {
+        id: 'G5500', name: 'Gulfstream G5500', family: 'gulfstream', eis: 2004, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 106.4, tailOverhang: 8.2, span: 93.5, fusH: 7.90, fusW: 7.90, gearH: 4.1, finAboveCrown: 13.6,
+        noseProfile: 'gulf_g7', noseLen: 14.6, tailLen: 20.5, tailType: 't-tail', finRoot: 13.8, finTip: 6.7, finSweep: 39, hStabSpan: 30.0,
+        winStyle: 'gulf_oval', l1X: 17.6, startX: 23.4, pitch: 4.90, doorW: 2.45, chain: 'L1,' + repW(6) + ',E,' + repW(4),
+        wingCenter: 53.5, wingRootChord: 18.6, wingTipChord: 4.7, wingSweep: 30, wingtips: 'winglet', wArea: 1137,
+        nacX: 77.2, nacOD: 4.9, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 33, w: 10.0, lbl: '+10\' FWD' }],
+        cabW: 87, cabH: 73, usableCab: 50.0, layout: '1+2', maxPax: 60, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 91000, oew: 51000, range: 3150, mach: 0.85, engines: '2× RR BR710-C4-11 (15.4k)', engCount: 2, thrustEa: 15385,
+        note: 'GD-era G-VSP/G550 60-seat 1+2 stretch with PlaneView, HUD & EVS standard (2,500 nm under 85.9k lb US scope derate). Brilliant mountain/fog performer crushed by $140 oil.'
+      },
+      {
+        id: 'G5700', name: 'Gulfstream G5700', family: 'gulfstream', eis: 2005, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 116.4, tailOverhang: 8.2, span: 93.5, fusH: 7.90, fusW: 7.90, gearH: 4.2, finAboveCrown: 13.6,
+        noseProfile: 'gulf_g7', noseLen: 14.6, tailLen: 21.0, tailType: 't-tail', finRoot: 13.8, finTip: 6.7, finSweep: 39, hStabSpan: 30.0,
+        winStyle: 'gulf_oval', l1X: 17.6, startX: 23.2, pitch: 4.80, doorW: 2.45, chain: 'L1,' + repW(7) + ',E,E,' + repW(4),
+        wingCenter: 59.5, wingRootChord: 18.6, wingTipChord: 4.7, wingSweep: 30, wingtips: 'winglet', wArea: 1137,
+        nacX: 86.2, nacOD: 4.9, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 33, w: 16.0, lbl: '+16\' FWD' }, { x: 64, w: 4.0, lbl: '+4\' AFT' }],
+        cabW: 87, cabH: 73, usableCab: 58.5, layout: '1+2', maxPax: 70, exitsDesc: 'L1/R1 + 2×III',
+        mtow: 91000, oew: 53500, range: 2500, mach: 0.85, engines: '2× RR BR710-C4-11 (15.4k)', engCount: 2, thrustEa: 15385,
+        note: 'The "A318 of regional jets": 70 seats in a 24-row 1+2 tube that busted the 86k lb US scope limit and lost to the cheaper 2+2 E170/E175. Production ended ~2012.'
+      },
+
+      // --- GULFSTREAM MODERN VIP DONORS (4) & RJs (8) ---
+      {
+        id: 'G2800', name: 'Gulfstream G2800', family: 'gulfstream', eis: 2026, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 96.5, tailOverhang: 5.5, span: 63.0, fusH: 7.60, fusW: 7.60, gearH: 3.5, finAboveCrown: 10.6,
+        noseProfile: 'gulf_g7', noseLen: 12.6, tailLen: 18.5, tailType: 't-tail', finRoot: 11.0, finTip: 5.5, finSweep: 38, hStabSpan: 23.5,
+        winStyle: 'gulf_oval', l1X: 15.2, startX: 20.4, pitch: 4.45, doorW: 2.40, chain: 'L1,' + repW(7) + ',E,' + repW(4),
+        wingCenter: 50.5, wingRootChord: 13.4, wingTipChord: 3.5, wingSweep: 27, wingtips: 'winglet', wArea: 495,
+        nacX: 72.2, nacOD: 4.2, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 24, w: 18.0, lbl: '+18\' FWD' }, { x: 54, w: 11.7, lbl: '+11.7\' AFT' }],
+        cabW: 83, cabH: 73, usableCab: 46.0, layout: '1+2', maxPax: 57, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 51000, oew: 29800, range: 1600, mach: 0.80, engines: '2× HTF7250G-C (8.1k)', engCount: 2, thrustEa: 8100,
+        note: 'IAI-built, Gulfstream-marketed 50-to-57 seat G280 stretch answering Embraer\'s ERJ-550 on the same Honeywell HTF7000 engine core. Bundled with G7000+ fleet deals (yoke/PlaneView280 cockpit, separate from Symmetry).'
+      },
+      {
+        id: 'G500', name: 'Gulfstream G500 (VIP)', family: 'vip', eis: 2018, isVip: true, isUnderwing: false, raisedFloor: false,
+        len: 91.2, tailOverhang: 8.2, span: 86.3, fusH: 8.20, fusW: 8.20, gearH: 4.2, finAboveCrown: 13.0,
+        noseProfile: 'gulf_g7', noseLen: 14.6, tailLen: 19.5, tailType: 't-tail', finRoot: 13.4, finTip: 6.7, finSweep: 39, hStabSpan: 29.5,
+        winStyle: 'gulf_oval', l1X: 17.8, startX: 24.0, pitch: 5.85, doorW: 2.45, chain: 'L1,' + repW(7),
+        wingCenter: 45.2, wingRootChord: 17.5, wingTipChord: 4.5, wingSweep: 34, wingtips: 'blended', wArea: 910,
+        nacX: 63.0, nacOD: 5.0, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 91, cabH: 74, usableCab: 41.5, layout: '1+1', maxPax: 19, exitsDesc: 'L1 + Type IV',
+        mtow: 79600, oew: 46850, range: 5300, mach: 0.85, engines: '2× PW814GA (15.1k)', engCount: 2, thrustEa: 15144,
+        note: 'Production VIP donor supplying the 86.3\' G-VII wing tier (910 ft²) and T-tail for the scope-compliant G6000.'
+      },
+      {
+        id: 'G600', name: 'Gulfstream G600 (VIP)', family: 'vip', eis: 2019, isVip: true, isUnderwing: false, raisedFloor: false,
+        len: 96.1, tailOverhang: 8.5, span: 94.2, fusH: 8.20, fusW: 8.20, gearH: 4.2, finAboveCrown: 12.8,
+        noseProfile: 'gulf_g7', noseLen: 14.8, tailLen: 20.0, tailType: 't-tail', finRoot: 13.5, finTip: 6.8, finSweep: 39, hStabSpan: 30.5,
+        winStyle: 'gulf_oval', l1X: 18.0, startX: 24.4, pitch: 6.35, doorW: 2.45, chain: 'L1,' + repW(7),
+        wingCenter: 47.8, wingRootChord: 18.8, wingTipChord: 4.8, wingSweep: 35, wingtips: 'blended', wArea: 1040,
+        nacX: 67.2, nacOD: 5.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 91, cabH: 74, usableCab: 45.2, layout: '1+1', maxPax: 19, exitsDesc: 'L1 + Type IV',
+        mtow: 94600, oew: 51430, range: 6600, mach: 0.85, engines: '2× PW815GA (15.7k)', engCount: 2, thrustEa: 15680,
+        note: 'Production VIP donor supplying the 87.6\' fuselage barrel (96.1\' overall w/ swept T-tail) for G6000/ER and the 94.2\' wing for G6000ER and G7000.'
+      },
+      {
+        id: 'G6000', name: 'Gulfstream G6000', family: 'gulfstream', eis: 2024, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 96.1, tailOverhang: 8.5, span: 86.3, fusH: 8.20, fusW: 8.20, gearH: 4.2, finAboveCrown: 12.8,
+        noseProfile: 'gulf_g7', noseLen: 14.8, tailLen: 20.0, tailType: 't-tail', finRoot: 13.4, finTip: 6.7, finSweep: 39, hStabSpan: 29.5,
+        winStyle: 'gulf_oval', l1X: 18.0, startX: 23.6, pitch: 5.05, doorW: 2.50, chain: 'L1,W,W,W,W,W,E,W,W,W',
+        wingCenter: 48.0, wingRootChord: 17.5, wingTipChord: 4.5, wingSweep: 34, wingtips: 'blended', wArea: 910,
+        nacX: 67.2, nacOD: 5.0, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 91, cabH: 74, usableCab: 42.0, layout: '1+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 70000, oew: 46500, range: 1630, mach: 0.85, engines: '2× PW812GA (13.5k)', engCount: 2, thrustEa: 13500,
+        note: 'Premium US 50-seat scope jet (CRJ-550 replacement) mating the unstretched 91" G-VII G600 barrel (1+2) to the 86.3\' G500/G400 wing at 70,000 lb MTOW with full Symmetry flight-deck commonality.'
+      },
+      {
+        id: 'G6000ER', name: 'Gulfstream G6000ER', family: 'gulfstream', eis: 2024, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 96.1, tailOverhang: 8.5, span: 94.2, fusH: 8.20, fusW: 8.20, gearH: 4.2, finAboveCrown: 12.8,
+        noseProfile: 'gulf_g7', noseLen: 14.8, tailLen: 20.0, tailType: 't-tail', finRoot: 13.5, finTip: 6.8, finSweep: 39, hStabSpan: 30.5,
+        winStyle: 'gulf_oval', l1X: 18.0, startX: 23.6, pitch: 5.05, doorW: 2.50, chain: 'L1,W,W,W,W,W,E,W,W,W',
+        wingCenter: 48.0, wingRootChord: 18.8, wingTipChord: 4.8, wingSweep: 35, wingtips: 'blended', wArea: 1040,
+        nacX: 67.2, nacOD: 5.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 91, cabH: 74, usableCab: 42.0, layout: '1+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 94600, oew: 49000, range: 4750, mach: 0.85, engines: '2× PW815GA (15.7k)', engCount: 2, thrustEa: 15680,
+        note: 'Boutique long-thin 50-seater on the 94.2\' G600 wing with PW815GA engines and 94,600 lb MTOW for 4,750 nm commercial IFR international legs.'
+      },
+      {
+        id: 'G800', name: 'Gulfstream G800 (VIP)', family: 'vip', eis: 2025, isVip: true, isUnderwing: false, raisedFloor: false,
+        len: 99.9, tailOverhang: 9.0, span: 103.0, fusH: 8.70, fusW: 8.75, gearH: 4.4, finAboveCrown: 12.5,
+        noseProfile: 'gulf_g8', noseLen: 15.6, tailLen: 21.0, tailType: 't-tail', finRoot: 14.4, finTip: 7.1, finSweep: 39, hStabSpan: 32.5,
+        winStyle: 'gulf_oval', l1X: 18.8, startX: 24.8, pitch: 5.80, doorW: 2.50, chain: 'L1,' + repW(8),
+        wingCenter: 49.8, wingRootChord: 20.4, wingTipChord: 5.0, wingSweep: 36, wingtips: 'blended', wArea: 1283,
+        nacX: 69.5, nacOD: 5.4, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 98, cabH: 75, usableCab: 46.9, layout: '1+1', maxPax: 19, exitsDesc: 'L1 + Type IV',
+        mtow: 105600, oew: 54300, range: 8000, mach: 0.85, engines: '2× RR Pearl 700 (18.25k)', engCount: 2, thrustEa: 18250,
+        note: 'Ultra-long-range 8,000 nm G-VIII VIP baseline pairing an 8-window 90.9\' fuselage barrel (99.9\' overall) with the 103.0\' wing and RR Pearl 700s.'
+      },
+      {
+        id: 'G700', name: 'Gulfstream G700 (VIP)', family: 'vip', eis: 2024, isVip: true, isUnderwing: false, raisedFloor: false,
+        len: 109.8, tailOverhang: 9.2, span: 103.0, fusH: 8.70, fusW: 8.75, gearH: 4.4, finAboveCrown: 12.4,
+        noseProfile: 'gulf_g8', noseLen: 15.8, tailLen: 21.5, tailType: 't-tail', finRoot: 14.5, finTip: 7.2, finSweep: 39, hStabSpan: 32.5,
+        winStyle: 'gulf_oval', l1X: 19.0, startX: 25.0, pitch: 5.55, doorW: 2.50, chain: 'L1,' + repW(10),
+        wingCenter: 55.2, wingRootChord: 20.4, wingTipChord: 5.0, wingSweep: 36, wingtips: 'blended', wArea: 1283,
+        nacX: 78.5, nacOD: 5.4, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 98, cabH: 75, usableCab: 56.9, layout: '1+1', maxPax: 19, exitsDesc: 'L1 + Type IV',
+        mtow: 107600, oew: 56365, range: 7750, mach: 0.85, engines: '2× RR Pearl 700 (18.25k)', engCount: 2, thrustEa: 18250,
+        note: 'Flagship G-VIII VIP donor supplying the 98"×75" barrel (100.6\' fuselage / 109.8\' overall), 103.0\' wing, and T-tail for G7000ER, G7500, G9000, and G9500.'
+      },
+      {
+        id: 'G7000', name: 'Gulfstream G7000', family: 'gulfstream', eis: 2026, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 109.8, tailOverhang: 9.2, span: 94.2, fusH: 8.70, fusW: 8.75, gearH: 4.4, finAboveCrown: 12.4,
+        noseProfile: 'gulf_g8', noseLen: 15.8, tailLen: 21.5, tailType: 't-tail', finRoot: 14.5, finTip: 7.2, finSweep: 39, hStabSpan: 32.5,
+        winStyle: 'gulf_oval', l1X: 19.0, startX: 24.8, pitch: 5.00, doorW: 2.50, chain: 'L1,' + repW(6) + ',E,' + repW(4),
+        wingCenter: 55.2, wingRootChord: 18.8, wingTipChord: 4.8, wingSweep: 35, wingtips: 'blended', wArea: 1040,
+        nacX: 78.5, nacOD: 5.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 98, cabH: 75, usableCab: 48.0, layout: '2+2', maxPax: 76, exitsDesc: 'L1/R1 + 1×III (2×III opt.)',
+        mtow: 86000, oew: 52500, range: 2080, mach: 0.85, engines: '2× PW815GA (15.7k)', engCount: 2, thrustEa: 15680,
+        note: 'US 76-seat scope-compliant flagship mating the unstretched 98" G-VIII barrel to the 94.2\' G600 wing and PW815GAs at exact 86,000 lb MTOW with Symmetry differences training from G6000.'
+      },
+      {
+        id: 'G7000ER', name: 'Gulfstream G7000ER', family: 'gulfstream', eis: 2026, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 109.8, tailOverhang: 9.2, span: 103.0, fusH: 8.70, fusW: 8.75, gearH: 4.4, finAboveCrown: 12.4,
+        noseProfile: 'gulf_g8', noseLen: 15.8, tailLen: 21.5, tailType: 't-tail', finRoot: 14.5, finTip: 7.2, finSweep: 39, hStabSpan: 32.5,
+        winStyle: 'gulf_oval', l1X: 19.0, startX: 24.8, pitch: 5.00, doorW: 2.50, chain: 'L1,' + repW(6) + ',E,' + repW(4),
+        wingCenter: 55.2, wingRootChord: 20.4, wingTipChord: 5.0, wingSweep: 36, wingtips: 'blended', wArea: 1283,
+        nacX: 78.5, nacOD: 5.4, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 98, cabH: 75, usableCab: 48.0, layout: '2+2', maxPax: 76, exitsDesc: 'L1/R1 + 1×III (2×III opt.)',
+        mtow: 107600, oew: 55500, range: 4500, mach: 0.85, engines: '2× RR Pearl 700 (18.25k)', engCount: 2, thrustEa: 18250,
+        note: 'Long-thin international 74–76 seater on the full 103.0\' G700 wing and RR Pearl 700 engines for 4,500 nm commercial IFR range.'
+      },
+      {
+        id: 'G7500', name: 'Gulfstream G7500', family: 'gulfstream', eis: 2027, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 118.5, tailOverhang: 9.3, span: 103.0, fusH: 8.70, fusW: 8.75, gearH: 4.6, finAboveCrown: 13.0,
+        noseProfile: 'gulf_g8', noseLen: 15.8, tailLen: 22.0, tailType: 't-tail', finRoot: 14.8, finTip: 7.3, finSweep: 39, hStabSpan: 32.8,
+        winStyle: 'gulf_oval', l1X: 19.0, startX: 24.6, pitch: 4.85, doorW: 2.50, chain: 'L1,' + repW(7) + ',E,E,' + repW(4),
+        wingCenter: 60.8, wingRootChord: 20.4, wingTipChord: 5.0, wingSweep: 36, wingtips: 'blended', wArea: 1283,
+        nacX: 86.2, nacOD: 5.4, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 34, w: 8.7, lbl: '+8.7\' FWD' }],
+        cabW: 98, cabH: 75, usableCab: 61.5, layout: '2+2', maxPax: 100, exitsDesc: 'L1/R1 + 2×III',
+        mtow: 114000, oew: 59000, range: 3880, mach: 0.85, engines: '2× RR Pearl 700 (18.25k)', engCount: 2, thrustEa: 18250,
+        note: 'Core 100-seat airliner (+8.7\' fwd plug, 59,000 lb OEW) that undercuts the A220-100 and E190-E2 by 12k–18k lb while avoiding GTF groundings on certified RR Pearl 700s.'
+      },
+      {
+        id: 'G9000', name: 'Gulfstream G9000', family: 'gulfstream', eis: 2029, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 132.5, tailOverhang: 9.8, span: 103.0, fusH: 8.70, fusW: 8.75, gearH: 5.0, finAboveCrown: 14.8,
+        noseProfile: 'gulf_g8', noseLen: 15.8, tailLen: 22.5, tailType: 't-tail', finRoot: 15.8, finTip: 7.9, finSweep: 39, hStabSpan: 34.0,
+        winStyle: 'gulf_oval', l1X: 18.8, startX: 24.0, pitch: 4.10, doorW: 2.50, chain: 'L1,' + repW(5) + ',L2,' + repW(6) + ',E,E,' + repW(3),
+        wingCenter: 73.0, wingRootChord: 20.6, wingTipChord: 5.1, wingSweep: 36, wingtips: 'blended', wArea: 1283,
+        nacX: 98.5, nacOD: 7.25, ventralCanoe: false, tailSkid: true, stretchPlugs: [{ x: 34, w: 19.5, lbl: '+19.5\' FWD' }, { x: 84, w: 3.2, lbl: '+3.2\' AFT' }],
+        cabW: 98, cabH: 75, usableCab: 74.5, layout: '2+2', maxPax: 128, exitsDesc: 'L1/R1 + Mid-L2 + 2×III (Aft Galley/Lav)',
+        mtow: 130000, oew: 69000, range: 3750, mach: 0.80, engines: '2× PW1921G (22.6k)', engCount: 2, thrustEa: 22600,
+        note: '124–128 seat stretch with Mid-Forward L2/R2 doors and all lavatories plus the main galley consolidated behind the wing ahead of the GTFs.'
+      },
+      {
+        id: 'G9500', name: 'Gulfstream G9500', family: 'gulfstream', eis: 2030, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 144.5, tailOverhang: 10.2, span: 103.0, fusH: 8.70, fusW: 8.75, gearH: 5.2, finAboveCrown: 15.8,
+        noseProfile: 'gulf_g8', noseLen: 15.8, tailLen: 23.0, tailType: 't-tail', finRoot: 16.6, finTip: 8.4, finSweep: 39, hStabSpan: 35.0,
+        winStyle: 'gulf_oval', l1X: 18.8, startX: 24.0, pitch: 4.05, doorW: 2.75, chain: 'L1,' + repW(6) + ',L2C,' + repW(7) + ',E,E,' + repW(4),
+        wingCenter: 80.5, wingRootChord: 20.8, wingTipChord: 5.2, wingSweep: 36, wingtips: 'blended', wArea: 1283,
+        nacX: 109.5, nacOD: 7.25, ventralCanoe: false, tailSkid: true, stretchPlugs: [{ x: 34, w: 31.5, lbl: '+31.5\' FWD' }, { x: 94, w: 3.2, lbl: '+3.2\' AFT' }],
+        cabW: 98, cabH: 75, usableCab: 86.0, layout: '2+2', maxPax: 144, exitsDesc: 'Type C L1/L2 + 2×III (Aft Galley/Lav)',
+        mtow: 142000, oew: 75500, range: 3650, mach: 0.80, engines: '2× PW1525G-3 (24.4k)', engCount: 2, thrustEa: 24400,
+        note: '140–144 seat flagship stretch with Type C L1/L2 doors, aft galley and lavatory block behind the wing, tail skid, and 73" PW1525G-3 GTFs.'
+      },
+
+      // --- DASSAULT FALCON LEGACY RJs (1990s–2000s, 3) ---
+      {
+        id: 'F9000', name: 'Dassault Falcon 9000', family: 'falcon', eis: 1993, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 89.5, tailOverhang: 4.5, span: 63.4, fusH: 8.20, fusW: 8.20, gearH: 3.6, finAboveCrown: 13.5,
+        noseProfile: 'falcon_8x', noseLen: 13.4, tailLen: 17.5, tailType: 'trijet-cruciform', finRoot: 13.6, finTip: 6.2, finSweep: 38, hStabSpan: 27.5,
+        winStyle: 'falcon_8x', l1X: 16.0, startX: 20.0, pitch: 2.36, doorW: 2.40, chain: 'L1,' + repW(11) + ',E,' + repW(8),
+        wingCenter: 46.2, wingRootChord: 15.2, wingTipChord: 3.8, wingSweep: 29, wingtips: 'winglet', wArea: 527,
+        nacX: 68.0, nacOD: 3.8, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 26, w: 15.2, lbl: '+15.2\' FWD' }, { x: 52, w: 8.0, lbl: '+8\' AFT' }],
+        cabW: 92, cabH: 74, usableCab: 42.0, layout: '1+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 52000, oew: 29500, range: 1480, mach: 0.79, engines: '3× TFE731-60 (15.0k tot)', engCount: 3, thrustEa: 5000,
+        note: 'Stretched 50-seat Falcon 900 trijet with the widest 1+2 cabin of the 1990s. Carved out a steady Africa, Asia, and Pacific niche exempt from early ETOPS.'
+      },
+      {
+        id: 'F4000', name: 'Dassault Falcon 4000', family: 'falcon', eis: 2002, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 83.2, tailOverhang: 4.3, span: 70.2, fusH: 8.20, fusW: 8.20, gearH: 3.6, finAboveCrown: 12.8,
+        noseProfile: 'falcon_8x', noseLen: 13.4, tailLen: 17.0, tailType: 'cruciform', finRoot: 13.0, finTip: 6.0, finSweep: 38, hStabSpan: 27.5,
+        winStyle: 'falcon_8x', l1X: 16.0, startX: 20.0, pitch: 2.38, doorW: 2.40, chain: 'L1,' + repW(10) + ',E,' + repW(6),
+        wingCenter: 42.8, wingRootChord: 15.2, wingTipChord: 3.8, wingSweep: 29, wingtips: 'winglet', wArea: 527,
+        nacX: 61.8, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 26, w: 11.9, lbl: '+11.9\' FWD' }, { x: 48, w: 5.0, lbl: '+5\' AFT' }],
+        cabW: 92, cabH: 74, usableCab: 37.5, layout: '1+2', maxPax: 44, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 45500, oew: 28400, range: 1020, mach: 0.80, engines: '2× PW308C (7.0k)', engCount: 2, thrustEa: 7000,
+        note: 'Accelerated 2000EX/PW308C twin (+16.9\', 78.9\' fus / 83.2\' OA, 28,400 lb OEW, 1,020 nm) built for the turn-of-the-millennium 40–44 seat scope niche. Soundly engineered, then wiped out by post-9/11 scope relaxation and $147 oil.'
+      },
+      {
+        id: 'F70X_TRI', name: 'Dassault Falcon 70X', family: 'falcon', eis: 2010, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 108.8, tailOverhang: 4.8, span: 86.0, fusH: 8.20, fusW: 8.20, gearH: 4.0, finAboveCrown: 14.0,
+        noseProfile: 'falcon_8x', noseLen: 14.2, tailLen: 19.0, tailType: 'trijet-cruciform', finRoot: 14.2, finTip: 6.5, finSweep: 38, hStabSpan: 29.5,
+        winStyle: 'falcon_8x', l1X: 16.8, startX: 20.8, pitch: 2.33, doorW: 2.40, chain: 'L1,' + repW(15) + ',E,E,' + repW(10),
+        wingCenter: 57.6, wingRootChord: 16.5, wingTipChord: 4.1, wingSweep: 33.5, wingtips: 'angled', wArea: 761,
+        nacX: 85.0, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 28, w: 22.1, lbl: '+22.1\' FWD' }, { x: 64, w: 10.0, lbl: '+10\' AFT' }],
+        cabW: 92, cabH: 74, usableCab: 58.5, layout: '1+2', maxPax: 70, exitsDesc: 'L1/R1 + 2×III',
+        mtow: 72000, oew: 41200, range: 1830, mach: 0.82, engines: '3× PW307A (19.2k tot)', engCount: 3, thrustEa: 6402,
+        note: 'FBW big-wing (7X 761 ft²) 70-seat trijet (104.0\' fus / 108.8\' OA, 41,200 lb OEW, 1,830 nm full-pax IFR). Cult favorite for Arctic, FIFO mining & Tibetan plateau ops after the small-wing 900-based concept proved unviable on range.'
+      },
+
+      // --- DASSAULT FALCON MODERN VIP DONORS (3) & RJs (6) ---
+      {
+        id: 'F6X', name: 'Dassault Falcon 6X (VIP)', family: 'vip', eis: 2023, isVip: true, isUnderwing: false, raisedFloor: false,
+        len: 84.3, tailOverhang: 4.5, span: 85.1, fusH: 9.10, fusW: 9.10, gearH: 3.8, finAboveCrown: 11.7,
+        noseProfile: 'falcon_6x', noseLen: 14.0, tailLen: 18.0, tailType: 'cruciform', finRoot: 12.8, finTip: 6.2, finSweep: 37, hStabSpan: 29.0,
+        winStyle: 'falcon_6x', l1X: 16.8, startX: 21.4, pitch: 2.65, doorW: 2.50, chain: 'L1,' + repW(15),
+        wingCenter: 43.0, wingRootChord: 16.8, wingTipChord: 4.3, wingSweep: 33, wingtips: 'angled', wArea: 761,
+        nacX: 60.8, nacOD: 4.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 102, cabH: 78, usableCab: 40.3, layout: '1+1', maxPax: 16, exitsDesc: 'L1 + Type IV',
+        mtow: 77460, oew: 42270, range: 5500, mach: 0.85, engines: '2× PW812D (13.5k)', engCount: 2, thrustEa: 13500,
+        note: 'Production VIP donor (79.8\' fuselage / 84.3\' overall) featuring 15 tall upright panoramic windows per side, overhead vestibule skylight, and cruciform tail.'
+      },
+      {
+        id: 'F60X', name: 'Dassault Falcon 60X', family: 'falcon', eis: 2026, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 84.3, tailOverhang: 4.5, span: 85.1, fusH: 9.10, fusW: 9.10, gearH: 3.8, finAboveCrown: 11.7,
+        noseProfile: 'falcon_6x', noseLen: 14.0, tailLen: 18.0, tailType: 'cruciform', finRoot: 12.8, finTip: 6.2, finSweep: 37, hStabSpan: 29.0,
+        winStyle: 'falcon_6x', l1X: 16.8, startX: 21.4, pitch: 2.65, doorW: 2.50, chain: 'L1,' + repW(8) + ',E,' + repW(6),
+        wingCenter: 43.0, wingRootChord: 16.8, wingTipChord: 4.3, wingSweep: 33, wingtips: 'angled', wArea: 761,
+        nacX: 60.8, nacOD: 4.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 102, cabH: 78, usableCab: 31.3, layout: '2+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 77500, oew: 42000, range: 3600, mach: 0.85, engines: '2× PW812D (13.5k)', engCount: 2, thrustEa: 13500,
+        note: 'Unstretched Falcon 6X regional jet (48–50 pax, US scope compliant) with a 102" 2+2 cabin and 3,600 nm IFR range.'
+      },
+      {
+        id: 'F75X', name: 'Dassault Falcon 75X', family: 'falcon', eis: 2027, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 102.3, tailOverhang: 4.5, span: 85.1, fusH: 9.10, fusW: 9.10, gearH: 4.0, finAboveCrown: 12.0,
+        noseProfile: 'falcon_6x', noseLen: 14.0, tailLen: 19.0, tailType: 'cruciform', finRoot: 13.0, finTip: 6.3, finSweep: 37, hStabSpan: 29.0,
+        winStyle: 'falcon_6x', l1X: 16.8, startX: 21.2, pitch: 2.52, doorW: 2.50, chain: 'L1,' + repW(12) + ',E,E,' + repW(8),
+        wingCenter: 53.0, wingRootChord: 16.8, wingTipChord: 4.3, wingSweep: 33, wingtips: 'angled', wArea: 761,
+        nacX: 77.2, nacOD: 4.9, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 28, w: 14.0, lbl: '+14\' FWD' }, { x: 62, w: 4.0, lbl: '+4\' AFT' }],
+        cabW: 102, cabH: 78, usableCab: 49.0, layout: '2+2', maxPax: 76, exitsDesc: 'L1/R1 + 2×III',
+        mtow: 84500, oew: 46800, range: 2700, mach: 0.85, engines: '2× PW814D (15.1k)', engCount: 2, thrustEa: 15100,
+        note: 'Stretched Falcon 6X fitting 76 pax under the 86,000 lb US scope cap without needing a wing swap.'
+      },
+      {
+        id: 'F8X', name: 'Dassault Falcon 8X (VIP)', family: 'vip', eis: 2016, isVip: true, isUnderwing: false, raisedFloor: false,
+        len: 80.2, tailOverhang: 4.6, span: 86.2, fusH: 8.20, fusW: 8.20, gearH: 3.8, finAboveCrown: 14.1,
+        noseProfile: 'falcon_8x', noseLen: 14.2, tailLen: 17.5, tailType: 'trijet-cruciform', finRoot: 14.2, finTip: 6.5, finSweep: 38, hStabSpan: 29.5,
+        winStyle: 'falcon_8x', l1X: 16.8, startX: 20.8, pitch: 2.38, doorW: 2.40, chain: 'L1,' + repW(16),
+        wingCenter: 41.0, wingRootChord: 16.5, wingTipChord: 4.1, wingSweep: 33.5, wingtips: 'angled', wArea: 761,
+        nacX: 58.8, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 92, cabH: 74, usableCab: 42.7, layout: '1+1', maxPax: 16, exitsDesc: 'L1 + Type IV',
+        mtow: 73000, oew: 36100, range: 6450, mach: 0.80, engines: '3× PW307D (20.2k tot)', engCount: 3, thrustEa: 6722,
+        note: 'Production tri-jet VIP donor (75.6\' fuselage / 80.2\' overall) with sleek fighter-heritage nose, 16 compact upright windows per side, dorsal #2 S-duct, and cruciform tail.'
+      },
+      {
+        id: 'F80X', name: 'Dassault Falcon 80X', family: 'falcon', eis: 2017, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 115.5, tailOverhang: 4.8, span: 86.2, fusH: 8.20, fusW: 8.20, gearH: 4.5, finAboveCrown: 14.1,
+        noseProfile: 'falcon_8x', noseLen: 14.2, tailLen: 19.5, tailType: 'trijet-cruciform', finRoot: 14.4, finTip: 6.5, finSweep: 38, hStabSpan: 29.5,
+        winStyle: 'falcon_8x', l1X: 16.8, startX: 20.8, pitch: 2.34, doorW: 2.40, chain: 'L1,' + repW(16) + ',E,E,' + repW(10) + ',L2',
+        wingCenter: 61.5, wingRootChord: 16.5, wingTipChord: 4.1, wingSweep: 33.5, wingtips: 'angled', wArea: 761,
+        nacX: 91.5, nacOD: 4.1, ventralCanoe: false, tailSkid: true, stretchPlugs: [{ x: 28, w: 23.1, lbl: '+23.1\' FWD' }, { x: 70, w: 12.0, lbl: '+12\' AFT' }],
+        cabW: 92, cabH: 74, usableCab: 67.5, layout: '1+2', maxPax: 82, exitsDesc: 'L1/R1 + 2×III + Aft-L2',
+        mtow: 78000, oew: 44800, range: 1630, mach: 0.82, engines: '3× PW307D (20.2k tot)', engCount: 3, thrustEa: 6722,
+        note: 'Tri-jet hot-and-high / LCY specialist (2017 EIS, 2022 avionics update) stretched to 110.7\' fus / 115.5\' OA (+35.1\' vs 8X) to properly fit 28 rows (82 max pax 1+2) at 44,800 lb OEW and 1,630 nm range.'
+      },
+      {
+        id: 'F10X', name: 'Dassault Falcon 10X (VIP)', family: 'vip', eis: 2029, isVip: true, isUnderwing: false, raisedFloor: false,
+        len: 109.6, tailOverhang: 9.4, span: 110.3, fusH: 9.70, fusW: 9.70, gearH: 4.5, finAboveCrown: 13.6,
+        noseProfile: 'falcon_10x', noseLen: 16.2, tailLen: 21.5, tailType: 't-tail', finRoot: 15.0, finTip: 7.4, finSweep: 40, hStabSpan: 34.5,
+        winStyle: 'falcon_10x', l1X: 19.2, startX: 24.0, pitch: 2.85, doorW: 2.60, chain: 'L1,' + repW(19),
+        wingCenter: 54.8, wingRootChord: 21.0, wingTipChord: 4.8, wingSweep: 33.7, wingtips: 'raked', wArea: 1300,
+        nacX: 78.2, nacOD: 5.3, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 109, cabH: 80, usableCab: 53.8, layout: '1+1', maxPax: 19, exitsDesc: 'L1 + Type IV',
+        mtow: 115000, oew: 61300, range: 7500, mach: 0.85, engines: '2× RR Pearl 10X (18.3k)', engCount: 2, thrustEa: 18300,
+        note: 'Ultra-wide 109" flagship VIP donor (100.2\' fuselage / 109.6\' overall) with high-speed dark-visor cockpit, 19 extra-tall panoramic windows, raked carbon wingtips, and swept T-tail.'
+      },
+      {
+        id: 'F100X', name: 'Dassault Falcon 100X', family: 'falcon', eis: 2031, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 131.6, tailOverhang: 9.4, span: 110.3, fusH: 9.70, fusW: 9.70, gearH: 4.5, finAboveCrown: 13.6,
+        noseProfile: 'falcon_10x', noseLen: 16.2, tailLen: 22.5, tailType: 't-tail', finRoot: 15.0, finTip: 7.4, finSweep: 40, hStabSpan: 34.5,
+        winStyle: 'falcon_10x', l1X: 19.2, startX: 24.0, pitch: 2.55, doorW: 2.60, chain: 'L1,' + repW(18) + ',E,E,' + repW(9),
+        wingCenter: 69.5, wingRootChord: 21.0, wingTipChord: 4.8, wingSweep: 33.7, wingtips: 'raked', wArea: 1300,
+        nacX: 98.5, nacOD: 5.3, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 32, w: 19.0, lbl: '+19\' FWD' }, { x: 82, w: 3.0, lbl: '+3\' AFT' }],
+        cabW: 109, cabH: 80, usableCab: 67.5, layout: '2+2', maxPax: 110, exitsDesc: 'L1/R1 + 2×III',
+        mtow: 122000, oew: 68500, range: 3550, mach: 0.85, engines: '2× RR Pearl 10X-C (19.5k)', engCount: 2, thrustEa: 19500,
+        note: '104–110 seat Falcon 10X stretch with a 109" 2+2 cabin, carbon wing, aluminum fuselage, and single Smart Throttle.'
+      },
+      {
+        id: 'F130X', name: 'Dassault Falcon 130X', family: 'falcon', eis: 2032, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 145.6, tailOverhang: 9.8, span: 110.3, fusH: 9.70, fusW: 9.70, gearH: 4.5, finAboveCrown: 13.6,
+        noseProfile: 'falcon_10x', noseLen: 16.2, tailLen: 23.0, tailType: 't-tail', finRoot: 15.2, finTip: 7.5, finSweep: 40, hStabSpan: 34.8,
+        winStyle: 'falcon_10x', l1X: 19.2, startX: 24.0, pitch: 2.52, doorW: 2.60, chain: 'L1,' + repW(14) + ',L2,' + repW(9) + ',E,E,' + repW(6),
+        wingCenter: 81.5, wingRootChord: 21.0, wingTipChord: 4.8, wingSweep: 33.7, wingtips: 'raked', wArea: 1300,
+        nacX: 111.5, nacOD: 5.3, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 32, w: 33.0, lbl: '+33\' FWD' }, { x: 94, w: 3.0, lbl: '+3\' AFT' }],
+        cabW: 109, cabH: 80, usableCab: 81.5, layout: '2+2', maxPax: 136, exitsDesc: 'L1/R1 + Mid-L2 + 2×III (Aft Galley/Lav)',
+        mtow: 124000, oew: 72500, range: 2400, mach: 0.84, engines: '2× RR Pearl 10X-C (19.5k)', engCount: 2, thrustEa: 19500,
+        note: '130–136 seat Pearl-powered 10X stretch with Mid-Forward L2/R2 doors and an aft galley and lavatory block behind the wing.'
+      },
+      {
+        id: 'F130XER', name: 'Dassault Falcon 130X-ER', family: 'falcon', eis: 2032, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 145.6, tailOverhang: 9.8, span: 110.3, fusH: 9.70, fusW: 9.70, gearH: 4.8, finAboveCrown: 14.8,
+        noseProfile: 'falcon_10x', noseLen: 16.2, tailLen: 23.0, tailType: 't-tail', finRoot: 16.2, finTip: 8.1, finSweep: 40, hStabSpan: 35.8,
+        winStyle: 'falcon_10x', l1X: 19.2, startX: 24.0, pitch: 2.52, doorW: 2.60, chain: 'L1,' + repW(14) + ',L2,' + repW(9) + ',E,E,' + repW(6),
+        wingCenter: 81.5, wingRootChord: 21.2, wingTipChord: 4.9, wingSweep: 33.7, wingtips: 'raked', wArea: 1300,
+        nacX: 110.0, nacOD: 7.25, ventralCanoe: false, tailSkid: true, stretchPlugs: [{ x: 32, w: 33.0, lbl: '+33\' FWD' }, { x: 94, w: 3.0, lbl: '+3\' AFT' }],
+        cabW: 109, cabH: 80, usableCab: 81.5, layout: '2+2', maxPax: 136, exitsDesc: 'L1/R1 + Mid-L2 + 2×III (Aft Galley/Lav)',
+        mtow: 142000, oew: 76500, range: 4100, mach: 0.80, engines: '2× PW1923G (24.1k)', engCount: 2, thrustEa: 24100,
+        note: 'Long-range 4,100 nm flagship stretch with reinforced gear, aft galley and lavatory block, tailstrike protection, and PW1923G GTFs.'
+      },
+
+      // --- EMBRAER VIP DONOR (1) & RJ (1) ---
+      {
+        id: 'P600', name: 'Embraer Praetor 600 (VIP)', family: 'vip', eis: 2019, isVip: true, isUnderwing: false, raisedFloor: false,
+        len: 68.1, tailOverhang: 5.5, span: 70.5, fusH: 7.50, fusW: 7.50, gearH: 3.2, finAboveCrown: 10.3,
+        noseProfile: 'praetor', noseLen: 12.0, tailLen: 15.5, tailType: 't-tail', finRoot: 10.8, finTip: 5.4, finSweep: 37, hStabSpan: 23.0,
+        winStyle: 'praetor_win', l1X: 14.6, startX: 18.8, pitch: 3.15, doorW: 2.35, chain: 'L1,' + repW(9),
+        wingCenter: 34.2, wingRootChord: 13.0, wingTipChord: 3.4, wingSweep: 27, wingtips: 'winglet', wArea: 483,
+        nacX: 46.8, nacOD: 4.1, ventralCanoe: true, tailSkid: false, stretchPlugs: null,
+        cabW: 82, cabH: 72, usableCab: 26.8, layout: '1+1', maxPax: 12, exitsDesc: 'L1 + Type IV',
+        mtow: 42900, oew: 24658, range: 4018, mach: 0.80, engines: '2× HTF7500E (7.53k)', engCount: 2, thrustEa: 7528,
+        note: 'Super-midsize flat-floor VIP donor (62.6\' fuselage / 68.1\' overall) with sleek shark-nose profile and ventral fuel-tank canoe fairing.'
+      },
+      {
+        id: 'ERJ550', name: 'Embraer ERJ-550', family: 'embraer', eis: 2025, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 98.1, tailOverhang: 5.6, span: 70.5, fusH: 7.50, fusW: 7.50, gearH: 3.5, finAboveCrown: 10.5,
+        noseProfile: 'praetor', noseLen: 12.4, tailLen: 18.0, tailType: 't-tail', finRoot: 10.8, finTip: 5.4, finSweep: 37, hStabSpan: 23.0,
+        winStyle: 'praetor_win', l1X: 15.0, startX: 19.2, pitch: 2.50, doorW: 2.40, chain: 'L1,' + repW(13) + ',E,' + repW(8),
+        wingCenter: 51.2, wingRootChord: 13.0, wingTipChord: 3.4, wingSweep: 27, wingtips: 'winglet', wArea: 483,
+        nacX: 74.2, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 24, w: 18.0, lbl: '+18\' FWD' }, { x: 58, w: 12.0, lbl: '+12\' AFT' }],
+        cabW: 82, cabH: 72, usableCab: 46.5, layout: '1+2', maxPax: 57, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 51500, oew: 30200, range: 1620, mach: 0.80, engines: '2× HTF7500E-C (8.1k)', engCount: 2, thrustEa: 8100,
+        note: 'Flat-floor FBW 1+2 ERJ-145 successor based on the Praetor 600 (ventral canoe deleted, leading-edge droops added) for 50–57 pax.'
+      },
+
+      // --- REAL-WORLD BENCHMARKS (11) ---
+      {
+        id: 'BAE146', name: 'BAe 146-100 / Avro RJ70', family: 'benchmark', eis: 1983, isVip: false, isUnderwing: true, isHighWing: true, raisedFloor: false,
+        len: 85.9, tailOverhang: 6.4, span: 86.4, fusH: 11.68, fusW: 11.68, gearH: 3.6, finAboveCrown: 13.0,
+        noseProfile: 'e195_e2', noseLen: 14.0, tailLen: 19.5, tailType: 't-tail', finRoot: 14.2, finTip: 6.8, finSweep: 38, hStabSpan: 36.4,
+        winStyle: 'airliner_sm', l1X: 16.5, startX: 20.4, pitch: 2.15, doorW: 2.60, chain: 'L1,' + repW(18) + ',L2',
+        wingCenter: 40.5, wingRootChord: 15.0, wingTipChord: 4.5, wingSweep: 15.0, wingtips: 'none', wArea: 832,
+        nacX: 34.8, nacOD: 3.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 135, cabH: 79, usableCab: 50.6, layout: '2+3', maxPax: 82, exitsDesc: 'L1/R1 + L2/R2',
+        mtow: 84000, oew: 51300, range: 1600, mach: 0.73, engines: '4× ALF 502R-5 (6.97k)', engCount: 4, thrustEa: 6970,
+        note: 'High-wing four-engine STOL regional jet (London City legend) with a 135" 5-abreast cabin, T-tail, and rear clamshell airbrake. High 4-engine maintenance cost killed it against 2000s twins.'
+      },
+      {
+        id: 'F70', name: 'Fokker 70', family: 'benchmark', eis: 1994, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 101.4, tailOverhang: 7.4, span: 92.1, fusH: 10.83, fusW: 10.83, gearH: 3.9, finAboveCrown: 13.2,
+        noseProfile: 'e195_e2', noseLen: 14.5, tailLen: 20.0, tailType: 't-tail', finRoot: 13.8, finTip: 6.6, finSweep: 39, hStabSpan: 32.9,
+        winStyle: 'airliner_sm', l1X: 17.2, startX: 21.6, pitch: 2.30, doorW: 2.55, chain: 'L1,' + repW(12) + ',E,' + repW(9),
+        wingCenter: 51.0, wingRootChord: 16.5, wingTipChord: 4.4, wingSweep: 17.4, wingtips: 'none', wArea: 1006,
+        nacX: 74.2, nacOD: 4.5, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 122, cabH: 79, usableCab: 52.0, layout: '2+3', maxPax: 80, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 83775, oew: 50000, range: 1840, mach: 0.77, engines: '2× RR Tay 620-15 (13.85k)', engCount: 2, thrustEa: 13850,
+        note: 'Dutch 70-to-80 seat 2+3 regional airliner sharing the RR Tay core with the Gulfstream IV-C/G4500. Beloved by European operators for its wide cabin and reliability until Fokker\'s 1996 bankruptcy.'
+      },
+      {
+        id: 'CRJ200', name: 'Bombardier CRJ200', family: 'benchmark', eis: 1996, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 87.8, tailOverhang: 6.4, span: 69.6, fusH: 8.80, fusW: 8.80, gearH: 3.2, finAboveCrown: 8.7,
+        noseProfile: 'crj', noseLen: 11.6, tailLen: 18.0, tailType: 't-tail', finRoot: 10.6, finTip: 5.5, finSweep: 38, hStabSpan: 20.5,
+        winStyle: 'airliner_sm', l1X: 14.2, startX: 18.2, pitch: 2.80, doorW: 2.40, chain: 'L1,' + repW(10) + ',E,' + repW(5),
+        wingCenter: 44.6, wingRootChord: 13.5, wingTipChord: 3.8, wingSweep: 25, wingtips: 'winglet', wArea: 520,
+        nacX: 63.5, nacOD: 4.2, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 100, cabH: 74, usableCab: 35.5, layout: '2+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 53000, oew: 30500, range: 1700, mach: 0.78, engines: '2× CF34-3B1 (8.73k)', engCount: 2, thrustEa: 8729,
+        note: 'Classic 50-seat 2+2 T-tail regional benchmark (81.4\' fuselage / 87.8\' overall) with rounded Challenger radome and crisp ~38° windshield break.'
+      },
+      {
+        id: 'ERJ135', name: 'Embraer ERJ-135LR', family: 'benchmark', eis: 1999, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 86.4, tailOverhang: 6.2, span: 65.8, fusH: 7.50, fusW: 7.50, gearH: 3.4, finAboveCrown: 11.3,
+        noseProfile: 'erj145', noseLen: 12.4, tailLen: 18.0, tailType: 't-tail', finRoot: 11.6, finTip: 5.8, finSweep: 37, hStabSpan: 24.8,
+        winStyle: 'airliner_sm', l1X: 15.0, startX: 19.2, pitch: 2.55, doorW: 2.35, chain: 'L1,' + repW(9) + ',E,' + repW(6),
+        wingCenter: 44.0, wingRootChord: 13.8, wingTipChord: 3.6, wingSweep: 22.3, wingtips: 'none', wArea: 551,
+        nacX: 62.0, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 83, cabH: 72, usableCab: 33.8, layout: '1+2', maxPax: 37, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 44092, oew: 25355, range: 1750, mach: 0.78, engines: '2× AE 3007A1/3 (7.58k)', engCount: 2, thrustEa: 7580,
+        note: '37-seat shrunk ERJ-145 derivative (80.2\' fuselage / 86.4\' overall) targeting thin regional routes and turboprop replacement—direct competitor to the Gulfstream IV-C.'
+      },
+      {
+        id: 'ERJ140', name: 'Embraer ERJ-140LR', family: 'benchmark', eis: 2001, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 93.3, tailOverhang: 6.2, span: 65.8, fusH: 7.50, fusW: 7.50, gearH: 3.4, finAboveCrown: 11.3,
+        noseProfile: 'erj145', noseLen: 12.4, tailLen: 18.5, tailType: 't-tail', finRoot: 11.6, finTip: 5.8, finSweep: 37, hStabSpan: 24.8,
+        winStyle: 'airliner_sm', l1X: 15.0, startX: 19.2, pitch: 2.55, doorW: 2.35, chain: 'L1,' + repW(11) + ',E,' + repW(7),
+        wingCenter: 47.6, wingRootChord: 13.8, wingTipChord: 3.6, wingSweep: 22.3, wingtips: 'none', wArea: 551,
+        nacX: 68.8, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 83, cabH: 72, usableCab: 39.8, layout: '1+2', maxPax: 44, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 46517, oew: 26032, range: 1650, mach: 0.78, engines: '2× AE 3007A1/3 (7.58k)', engCount: 2, thrustEa: 7580,
+        note: '44-seat US scope-clause ERJ-145 shrink (87.1\' fuselage / 93.3\' overall) built primarily for American Eagle—the exact 44-seat rival that crushed the Falcon 4000.'
+      },
+      {
+        id: 'ERJ145XR', name: 'Embraer ERJ-145XR', family: 'benchmark', eis: 2002, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 98.0, tailOverhang: 6.2, span: 68.9, fusH: 7.50, fusW: 7.50, gearH: 3.4, finAboveCrown: 11.3,
+        noseProfile: 'erj145', noseLen: 12.4, tailLen: 18.5, tailType: 't-tail', finRoot: 11.6, finTip: 5.8, finSweep: 37, hStabSpan: 24.8,
+        winStyle: 'airliner_sm', l1X: 15.0, startX: 19.2, pitch: 2.55, doorW: 2.35, chain: 'L1,' + repW(12) + ',E,' + repW(8),
+        wingCenter: 50.2, wingRootChord: 13.8, wingTipChord: 3.6, wingSweep: 22.3, wingtips: 'winglet', wArea: 551,
+        nacX: 73.5, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 83, cabH: 72, usableCab: 44.5, layout: '1+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 53100, oew: 27758, range: 2000, mach: 0.78, engines: '2× AE 3007A1E (8.92k)', engCount: 2, thrustEa: 8917,
+        note: 'Extended-range 50-seat 1+2 benchmark with 2,000 nm range.'
+      },
+      {
+        id: 'CRJ700', name: 'Bombardier CRJ700', family: 'benchmark', eis: 2001, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 106.7, tailOverhang: 8.6, span: 76.3, fusH: 8.80, fusW: 8.80, gearH: 3.5, finAboveCrown: 11.8,
+        noseProfile: 'crj', noseLen: 12.0, tailLen: 19.0, tailType: 't-tail', finRoot: 12.6, finTip: 6.2, finSweep: 39, hStabSpan: 25.0,
+        winStyle: 'airliner_sm', l1X: 14.6, startX: 18.8, pitch: 2.55, doorW: 2.45, chain: 'L1,' + repW(14) + ',E,E,' + repW(7),
+        wingCenter: 55.2, wingRootChord: 15.4, wingTipChord: 4.1, wingSweep: 25, wingtips: 'winglet', wArea: 760,
+        nacX: 77.5, nacOD: 4.7, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 100, cabH: 74, usableCab: 47.5, layout: '2+2', maxPax: 70, exitsDesc: 'L1/R1 + 2×III',
+        mtow: 75000, oew: 44245, range: 1378, mach: 0.80, engines: '2× CF34-8C1 (13.79k)', engCount: 2, thrustEa: 13790,
+        note: 'Clean-sheet 70-seat 2+2 CRJ stretch with leading-edge slats and lowered cabin floor—the direct 2000s competitor that undercut the G5700 and Falcon 70X on weight and trip cost.'
+      },
+      {
+        id: 'CRJ900', name: 'Bombardier CRJ900', family: 'benchmark', eis: 2003, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 118.8, tailOverhang: 8.9, span: 81.5, fusH: 8.80, fusW: 8.80, gearH: 3.6, finAboveCrown: 12.2,
+        noseProfile: 'crj', noseLen: 12.0, tailLen: 19.5, tailType: 't-tail', finRoot: 13.0, finTip: 6.4, finSweep: 39, hStabSpan: 26.0,
+        winStyle: 'airliner_sm', l1X: 14.6, startX: 18.8, pitch: 2.60, doorW: 2.45, chain: 'L1,' + repW(16) + ',E,E,' + repW(9),
+        wingCenter: 61.2, wingRootChord: 15.8, wingTipChord: 4.2, wingSweep: 25, wingtips: 'winglet', wArea: 765,
+        nacX: 88.8, nacOD: 4.8, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 100, cabH: 74, usableCab: 57.5, layout: '2+2', maxPax: 90, exitsDesc: 'L1/R1 + 2×III',
+        mtow: 84500, oew: 48160, range: 1550, mach: 0.80, engines: '2× CF34-8C5 (14.5k)', engCount: 2, thrustEa: 14510,
+        note: '76-to-90 seat regional benchmark with dual overwing Type III exits.'
+      },
+      {
+        id: 'E175', name: 'Embraer E175-E1 (SC)', family: 'benchmark', eis: 2005, isVip: false, isUnderwing: true, raisedFloor: false,
+        len: 103.9, tailOverhang: 1.2, span: 94.0, fusH: 11.00, fusW: 9.90, gearH: 5.5, finAboveCrown: 16.2,
+        noseProfile: 'e195_e2', noseLen: 15.6, tailLen: 22.0, tailType: 'conventional', finRoot: 16.0, finTip: 6.2, finSweep: 36, hStabSpan: 32.8,
+        winStyle: 'airliner_lg', l1X: 17.8, startX: 22.0, pitch: 2.48, doorW: 2.60, chain: 'L1,' + repW(9) + ',E,' + repW(13) + ',L2',
+        wingCenter: 45.0, wingRootChord: 17.2, wingTipChord: 4.0, wingSweep: 23.5, wingtips: 'angled', wArea: 783,
+        nacX: 38.2, nacOD: 5.5, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 108, cabH: 79, usableCab: 55.0, layout: '2+2', maxPax: 88, exitsDesc: 'L1/R1 + 1×III + L2/R2',
+        mtow: 85517, oew: 48300, range: 1900, mach: 0.78, engines: '2× CF34-8E (14.5k)', engCount: 2, thrustEa: 14510,
+        note: 'Undisputed US 76-seat scope-clause incumbent (Enhanced angled-winglet SC variant at 85,517 lb MTOW). Aging CF34 engines, but paid-off tooling and wide 108" double-bubble cabin.'
+      },
+      {
+        id: 'E195E2', name: 'Embraer E195-E2', family: 'benchmark', eis: 2019, isVip: false, isUnderwing: true, raisedFloor: false,
+        len: 136.2, tailOverhang: 1.2, span: 115.2, fusH: 11.00, fusW: 9.90, gearH: 6.2, finAboveCrown: 18.6,
+        noseProfile: 'e195_e2', noseLen: 16.4, tailLen: 25.5, tailType: 'conventional', finRoot: 17.6, finTip: 6.8, finSweep: 36, hStabSpan: 35.0,
+        winStyle: 'airliner_lg', l1X: 18.8, startX: 23.4, pitch: 2.38, doorW: 2.65, chain: 'L1,' + repW(15) + ',E,E,' + repW(18) + ',L2',
+        wingCenter: 61.0, wingRootChord: 19.5, wingTipChord: 3.6, wingSweep: 26, wingtips: 'raked', wArea: 1109,
+        nacX: 53.5, nacOD: 7.25, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 108, cabH: 79, usableCab: 86.0, layout: '2+2', maxPax: 146, exitsDesc: 'L1/R1 + 2×III + L2/R2',
+        mtow: 135600, oew: 78705, range: 3000, mach: 0.82, engines: '2× PW1923G (24.1k)', engCount: 2, thrustEa: 24100,
+        note: 'Modern underwing GTF narrowbody benchmark with tall double-bubble airliner nose, long upswept tailcone, deep underfloor cargo hold, and 3,000 nm range.'
+      },
+      {
+        id: 'A220_300', name: 'Airbus A220-300', family: 'benchmark', eis: 2016, isVip: false, isUnderwing: true, raisedFloor: false,
+        len: 127.0, tailOverhang: 1.2, span: 115.1, fusH: 12.10, fusW: 11.50, gearH: 6.5, finAboveCrown: 19.1,
+        noseProfile: 'a220', noseLen: 17.0, tailLen: 25.5, tailType: 'conventional', finRoot: 18.2, finTip: 7.0, finSweep: 35, hStabSpan: 38.0,
+        winStyle: 'airliner_lg', l1X: 19.2, startX: 23.8, pitch: 2.38, doorW: 2.75, chain: 'L1,' + repW(13) + ',E,E,' + repW(16) + ',L2',
+        wingCenter: 56.5, wingRootChord: 20.5, wingTipChord: 4.5, wingSweep: 27, wingtips: 'sharklet', wArea: 1209,
+        nacX: 48.2, nacOD: 7.25, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 129, cabH: 84, usableCab: 77.5, layout: '2+3', maxPax: 160, exitsDesc: 'L1/R1 + 2×III + L2/R2',
+        mtow: 156300, oew: 81750, range: 3400, mach: 0.82, engines: '2× PW1524G (24.4k)', engCount: 2, thrustEa: 24400,
+        note: '5-abreast (2+3) clean-sheet carbon-wing benchmark with continuous dolphin nose, dark bandit-mask flight deck, bulk-loaded underfloor holds, and 3,400 nm range.'
+      }
+    ];
+
+    const SPEEDS = {
+      GIVC:     [0.80, 0.85, 0.88],  GIVLC:    [0.80, 0.85, 0.88],
+      G5500:    [0.80, 0.85, 0.885], G5700:    [0.80, 0.85, 0.885],
+      G2800:    [0.80, 0.84, 0.85],  G500:     [0.85, 0.90, 0.925],
+      G600:     [0.85, 0.90, 0.925], G6000:    [0.85, 0.90, 0.925],
+      G6000ER:  [0.85, 0.90, 0.925], G800:     [0.85, 0.90, 0.925],
+      G700:     [0.85, 0.90, 0.925], G7000:    [0.85, 0.90, 0.925],
+      G7000ER:  [0.85, 0.90, 0.925], G7500:    [0.85, 0.90, 0.925],
+      G9000:    [0.78, 0.82, 0.85],  G9500:    [0.78, 0.82, 0.85],
+      F9000:    [0.75, 0.84, 0.87],  F4000:    [0.80, 0.83, 0.862],
+      F70X_TRI: [0.80, 0.85, 0.90],  F6X:      [0.85, 0.88, 0.90],
+      F60X:     [0.85, 0.88, 0.90],  F75X:     [0.85, 0.88, 0.90],
+      F8X:      [0.80, 0.85, 0.90],  F80X:     [0.80, 0.85, 0.90],
+      F10X:     [0.85, 0.90, 0.925], F100X:    [0.85, 0.90, 0.925],
+      F130X:    [0.85, 0.90, 0.925], F130XER:  [0.78, 0.82, 0.85],
+      P600:     [0.78, 0.82, 0.83],  ERJ550:   [0.78, 0.82, 0.83],
+      BAE146:   [0.68, 0.73, 0.73],  F70:      [0.73, 0.77, 0.77],
+      CRJ200:   [0.74, 0.81, 0.81],  ERJ135:   [0.74, 0.78, 0.78],
+      ERJ140:   [0.74, 0.78, 0.78],  ERJ145XR: [0.74, 0.78, 0.80],
+      CRJ700:   [0.78, 0.82, 0.825], CRJ900:   [0.78, 0.82, 0.825],
+      E175:     [0.78, 0.80, 0.82],  E195E2:   [0.78, 0.80, 0.82],
+      A220_300: [0.78, 0.82, 0.82]
+    };
+    function getSpeeds(ac) { return SPEEDS[ac.id] || [ac.mach, ac.mach, ac.mach]; }
+    function fmtSpeeds(ac) { const [l, h, m] = getSpeeds(ac); return `${l.toFixed(2)} / ${h.toFixed(2)} / ${m}`; }
+
+    const QUICK_PRESETS = [
+      { id: 'fvg', label: 'Modern Falcon vs Gulfstream', ids: ['G2800','G6000','G7000','G7500','G9500','F60X','F75X','F100X','F130XER'] },
+      { id: 'legacy', label: '1990s–2000s Era', ids: ['GIVC','GIVLC','G5500','G5700','F9000','F4000','F70X_TRI','BAE146','F70','ERJ135','ERJ140','ERJ145XR','CRJ200','CRJ700'] },
+      { id: 'seat50', label: '50-Seat Market', ids: ['ERJ550','G2800','G6000','F60X','CRJ200','ERJ145XR'] },
+      { id: 'scope76', label: '76-Seat US Scope', ids: ['G7000','F75X','E175','CRJ700','CRJ900','G5700'] },
+      { id: 'gulfstream', label: 'All Gulfstream RJs', ids: ['GIVC','GIVLC','G5500','G5700','G2800','G6000','G6000ER','G7000','G7000ER','G7500','G9000','G9500'] },
+      { id: 'falcon', label: 'All Dassault Falcon RJs', ids: ['F9000','F4000','F70X_TRI','F60X','F75X','F80X','F100X','F130X','F130XER'] },
+      { id: 'heavy', label: '100–145 Seat Stretches', ids: ['G7500','G9000','G9500','F100X','F130X','F130XER','E195E2','A220_300'] },
+      { id: 'noses9', label: 'Mixed Fleet Showcase', ids: ['G7000','F60X','F80X','F130XER','ERJ550','ERJ145XR','CRJ900','E195E2','A220_300'] },
+      { id: 'all', label: 'All 41 Aircraft', ids: FLEET.map(a => a.id) }
+    ];
+
+    const GHOST_PRESETS = [
+      { label: 'G7500 vs Falcon 100X', a: 'G7500', b: 'F100X' },
+      { label: 'G9500 vs Falcon 130X-ER', a: 'G9500', b: 'F130XER' },
+      { label: 'ERJ-550 vs Gulfstream G2800', a: 'ERJ550', b: 'G2800' },
+      { label: 'G7000 vs Falcon 75X', a: 'G7000', b: 'F75X' },
+      { label: 'Falcon 75X vs Embraer E175', a: 'F75X', b: 'E175' },
+      { label: 'Falcon 60X vs G6000', a: 'F60X', b: 'G6000' },
+      { label: 'G4500 (IV-LC) vs Falcon 9000', a: 'GIVLC', b: 'F9000' },
+      { label: 'G5700 vs Embraer E175', a: 'G5700', b: 'E175' },
+      { label: 'Falcon 4000 vs ERJ-550', a: 'F4000', b: 'ERJ550' },
+      { label: 'ERJ-550 vs ERJ-145XR', a: 'ERJ550', b: 'ERJ145XR' }
+    ];
+
+    // =========================================================================
+    // 4. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      view: 'side',
+      theme: 'aeroCadDark',
+      activePreset: 'fvg',
+      activeIds: new Set(QUICK_PRESETS[0].ids),
+      align: 'nose',
+      seatPitch: 29,
+      zoom: 7.4,
+      selectedId: 'G7000',
+      ghostA: 'G7500',
+      ghostB: 'F100X',
+      ghostOpacity: 0.65,
+      ghostMode: 'side',
+      cabinA: 'G7500',
+      cabinB: 'F100X',
+      drawerCollapsed: false,
+      analyticsTab: 'matrix',
+      sortKey: 'len',
+      sortAsc: false,
+      rankMetric: 'range',
+      layers: {
+        datumGuides: true,
+        noseCallouts: false,
+        exitSpacing: true,
+        stretchPlugs: false,
+        tailstrike: false,
+        dimensions: true,
+        livery: true
+      }
+    };
+
+    function getById(id) { return FLEET.find(a => a.id === id) || FLEET[0]; }
+    function getActiveFleet() { return FLEET.filter(a => state.activeIds.has(a.id)); }
+    function calcFusLen(ac) { return ac.len - (ac.tailOverhang || 0); }
+    function calcTW(ac) { return (ac.engCount * ac.thrustEa) / ac.mtow; }
+    function calcWL(ac) { return ac.mtow / ac.wArea; }
+    function calcTotalH(ac) { return ac.gearH + ac.fusH + ac.finAboveCrown; }
+    function calcLD(ac) { return calcFusLen(ac) / ac.fusW; }
+
+    function calcPax(ac) {
+      if (ac.isVip) return ac.maxPax;
+      const [l, r] = ac.layout.split('+').map(Number);
+      const abreast = l + r;
+      const rows = Math.floor((ac.usableCab * 12) / state.seatPitch);
+      return Math.min(rows * abreast, ac.maxPax);
+    }
+
+    function calcFAs(ac) {
+      if (ac.isVip) return 0;
+      return Math.max(1, Math.ceil(calcPax(ac) / 50));
+    }
+
+    // =========================================================================
+    // 5. VERTICAL DATUM RATIOS, SINGLE-CHAIN BAY ENGINE & WINDOW RENDERER
+    // =========================================================================
+    function getVerticalRatios(ac) {
+      if (ac.isUnderwing) {
+        return {
+          winCYRatio: 0.39,
+          floorRatio: 0.62,
+          doorTopRatio: 0.18,
+          doorBotRatio: 0.62,
+          exitTopRatio: 0.23,
+          exitBotRatio: 0.59,
+          wingRootTopRatio: 0.68,
+          cheatTopRatio: 0.56,
+          cheatBotRatio: 0.65
+        };
+      }
+      return {
+        winCYRatio: 0.43,
+        floorRatio: 0.78,
+        doorTopRatio: 0.21,
+        doorBotRatio: 0.80,
+        exitTopRatio: 0.23,
+        exitBotRatio: 0.73,
+        wingRootTopRatio: 0.76,
+        cheatTopRatio: 0.64,
+        cheatBotRatio: 0.74
+      };
+    }
+
+    function buildCabinChain(ac) {
+      const ws = WIN_SPECS[ac.winStyle];
+      const tokens = ac.chain.split(',');
+      const items = [];
+      let cursor = ac.startX;
+      let winIdx = 0;
+      let exitIdx = 0;
+
+      // Minimum skin pillar width around mid/aft doors so they stay symmetric and never collide with adjacent windows
+      const doorPillar = Math.max(1.10, ac.pitch - ws.w);
+
+      for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i];
+        const isDoor = tok === 'L1' || tok === 'L2' || tok === 'L2C';
+        let cx = 0;
+        let halfW = isDoor ? ac.doorW / 2 : ws.w / 2;
+        let label = '';
+
+        if (tok === 'L1') {
+          cx = ac.l1X;
+          label = ac.isVip ? 'L1 Forward Airstair Door' : 'L1 / R1 Forward Door';
+        } else if (tok === 'L2' || tok === 'L2C') {
+          const prev = items[items.length - 1];
+          cx = prev.cx + prev.halfW + doorPillar + halfW;
+          cursor = cx + halfW + doorPillar + ws.w / 2;
+          const isAft = i === tokens.length - 1;
+          label = tok === 'L2C'
+            ? (isAft ? 'L2 / R2 Aft Type C Door' : 'L2 / R2 Mid-Forward Type C Door')
+            : (isAft ? 'L2 / R2 Aft Cabin Door' : 'L2 / R2 Mid-Forward Door');
+        } else if (tok === 'E') {
+          exitIdx++;
+          cx = cursor;
+          cursor += ac.pitch;
+          label = `Type III Overwing Exit #${exitIdx}`;
+        } else {
+          winIdx++;
+          cx = cursor;
+          cursor += ac.pitch;
+          label = `Cabin Window #${winIdx}`;
+        }
+
+        items.push({ tok, cx, halfW, isDoor, label, leftPillar: null, rightPillar: null });
+      }
+
+      // Compute exact skin-to-skin pillar clearances for hover HUD inspection
+      for (let i = 0; i < items.length; i++) {
+        if (i > 0) {
+          items[i].leftPillar = (items[i].cx - items[i].halfW) - (items[i - 1].cx + items[i - 1].halfW);
+        }
+        if (i < items.length - 1) {
+          items[i].rightPillar = (items[i + 1].cx - items[i + 1].halfW) - (items[i].cx + items[i].halfW);
+        }
+      }
+
+      // Always honor explicit wingCenter so overwing exits never hijack wing/gear forward
+      const wingCenterFt = ac.wingCenter;
+      const wingLE = wingCenterFt - ac.wingRootChord * 0.44;
+      const wingTE = wingLE + ac.wingRootChord;
+
+      // Compute Part 25 adjacent exit-to-exit spacing (<= 60 ft rule)
+      const exitNodes = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (it.isDoor) {
+          exitNodes.push({ cx: it.cx, tag: it.tok });
+        } else if (it.tok === 'E') {
+          // Group adjacent overwing exits as one exit zone edge-to-edge
+          if (i === 0 || items[i - 1].tok !== 'E') {
+            exitNodes.push({ cx: it.cx, tag: 'E' });
+          } else {
+            exitNodes[exitNodes.length - 1].endCx = it.cx;
+          }
+        }
+      }
+
+      const exitGaps = [];
+      for (let i = 0; i < exitNodes.length - 1; i++) {
+        const a = exitNodes[i];
+        const b = exitNodes[i + 1];
+        const x1 = a.endCx !== undefined ? a.endCx : a.cx;
+        const x2 = b.cx;
+        exitGaps.push({
+          x1,
+          x2,
+          dist: x2 - x1,
+          lbl: `${a.tag}→${b.tag}: ${(x2 - x1).toFixed(1)}'`
+        });
+      }
+
+      return { items, wingCenterFt, wingLE, wingTE, exitGaps };
+    }
+
+    function drawWindow(cx, cy, styleKey, s, fillCol, strokeCol, attrs) {
+      const ws = WIN_SPECS[styleKey] || WIN_SPECS.airliner_sm;
+      const w = ws.w * s;
+      const h = ws.h * s;
+      const rx = Math.min(ws.r * s, w / 2);
+      const ry = Math.min(ws.r * s, h / 2);
+      return `<rect x="${(cx - w / 2).toFixed(2)}" y="${(cy - h / 2).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="0.78" ${attrs}/>`;
+    }
+
+    // =========================================================================
+    // 6. STRICTLY CONVEX G1-LOFTED NOSE, COCKPIT & UPSWEPT TAILCONE BUILDERS
+    // =========================================================================
+    function buildSideFuselageAndNose(ac, ox, crownY, s, theme, winCY) {
+      const fusL = calcFusLen(ac) * s;
+      const H = ac.fusH * s;
+      const bellyY = crownY + H;
+      const nl = ac.noseLen * s;
+      const tl = ac.tailLen * s;
+      const tailStartX = ox + fusL - tl;
+      const fusTipX = ox + fusL;
+      const apuMidY = crownY + H * (ac.isUnderwing ? 0.27 : 0.31);
+      const apuHalfH = H * 0.042;
+
+      const f = theme.winFill;
+      const st = theme.fuseStroke;
+
+      // Crisp window-frame mullion color: pure fuselage-white in light/livery themes, crisp blueprint stroke in dark CAD themes
+      const isLightSurface = theme.livery || theme.fuseFill === '#ffffff' || theme.fuseFill === '#f8fafc';
+      const mull = isLightSurface ? theme.fuseFill : theme.fuseStroke;
+      const mullOp = isLightSurface ? '0.95' : '0.75';
+
+      // Realistic long aerodynamic upswept rear fuselage + blunt APU exhaust nozzle at fusTipX
+      const tailAndBellyBack = [
+        `L ${tailStartX.toFixed(1)} ${crownY.toFixed(1)}`,
+        `C ${(tailStartX + tl * 0.56).toFixed(1)} ${crownY.toFixed(1)}, ${(fusTipX - tl * 0.16).toFixed(1)} ${(apuMidY - apuHalfH - H * 0.03).toFixed(1)}, ${fusTipX.toFixed(1)} ${(apuMidY - apuHalfH).toFixed(1)}`,
+        `L ${fusTipX.toFixed(1)} ${(apuMidY + apuHalfH).toFixed(1)}`,
+        `C ${(fusTipX - tl * 0.26).toFixed(1)} ${(apuMidY + apuHalfH + H * 0.18).toFixed(1)}, ${(tailStartX + tl * 0.36).toFixed(1)} ${bellyY.toFixed(1)}, ${tailStartX.toFixed(1)} ${bellyY.toFixed(1)}`
+      ].join(' ');
+
+      // Helper: taut, sleek aerodynamic lower chin sweeping from flat belly (just ahead of nose gear) into tight radome cap
+      const buildChin = (tipY, chinR = 0.075, flatStartF = 0.78) =>
+        `L ${(ox + nl * flatStartF).toFixed(1)} ${bellyY.toFixed(1)} ` +
+        `C ${(ox + nl * (flatStartF * 0.46)).toFixed(1)} ${bellyY.toFixed(1)}, ${ox.toFixed(1)} ${(tipY + H * chinR).toFixed(1)}, ${ox.toFixed(1)} ${tipY.toFixed(1)} Z`;
+
+      // Helper: strictly convex G1-continuous aerodynamic ogive (monotonic decreasing slope: ∞ -> s1 -> s2 = s2 -> s3 -> 0)
+      // Guarantees zero inflection dents or steps for smooth-crown noses (Gulfstream G-VII/G-VIII & Airbus A220)
+      const buildContinuousOgive = (tipFrac, tipR, jx, jy, midSlope, crownX) => {
+        const tipY = crownY + H * tipFrac;
+        const c2x = jx * 0.44;
+        const c2y = jy + midSlope * (jx - c2x);
+        const d1x = jx + (crownX - jx) * 0.34;
+        const d1y = Math.max(0.03, jy - midSlope * (d1x - jx));
+        const d2x = jx + (crownX - jx) * 0.68;
+        const upper = `M ${ox.toFixed(1)} ${tipY.toFixed(1)} ` +
+          `C ${ox.toFixed(1)} ${(tipY - H * tipR).toFixed(1)}, ${(ox + nl * c2x).toFixed(1)} ${(crownY + H * c2y).toFixed(1)}, ${(ox + nl * jx).toFixed(1)} ${(crownY + H * jy).toFixed(1)} ` +
+          `C ${(ox + nl * d1x).toFixed(1)} ${(crownY + H * d1y).toFixed(1)}, ${(ox + nl * d2x).toFixed(1)} ${crownY.toFixed(1)}, ${(ox + nl * crownX).toFixed(1)} ${crownY.toFixed(1)} ` +
+          `L ${(ox + nl).toFixed(1)} ${crownY.toFixed(1)}`;
+        return { tipY, upper };
+      };
+
+      // Helper: taut conical radome + crisp raked flat windshield + smooth brow transition (Falcon, CRJ, ERJ, E-Jet)
+      const buildSteppedVisorNose = (tipFrac, tipR, ws0x, ws0y, ws1x, ws1y, crownX = 0.84) => {
+        const tipY = crownY + H * tipFrac;
+        const wsSlope = (ws0y - ws1y) / (ws1x - ws0x);
+        // Taut gently-convex conical radome deck (no pug-nose puffiness)
+        const radC2x = ws0x * 0.54;
+        const radC2y = tipFrac - (tipFrac - ws0y) * 0.64;
+        const browRun = Math.min((crownX - ws1x) * 0.44, 0.12);
+        const b1x = ws1x + browRun;
+        const b1y = Math.max(0.0, ws1y - wsSlope * browRun * 0.72);
+        const upper = `M ${ox.toFixed(1)} ${tipY.toFixed(1)} ` +
+          `C ${ox.toFixed(1)} ${(tipY - H * tipR).toFixed(1)}, ${(ox + nl * radC2x).toFixed(1)} ${(crownY + H * radC2y).toFixed(1)}, ${(ox + nl * ws0x).toFixed(1)} ${(crownY + H * ws0y).toFixed(1)} ` +
+          `L ${(ox + nl * ws1x).toFixed(1)} ${(crownY + H * ws1y).toFixed(1)} ` +
+          `C ${(ox + nl * b1x).toFixed(1)} ${(crownY + H * b1y).toFixed(1)}, ${(ox + nl * (crownX - 0.08)).toFixed(1)} ${crownY.toFixed(1)}, ${(ox + nl * crownX).toFixed(1)} ${crownY.toFixed(1)} ` +
+          `L ${(ox + nl).toFixed(1)} ${crownY.toFixed(1)}`;
+        return { tipY, upper };
+      };
+
+      // Helper: builds crisp multi-pane cockpit glazing whose front edge hugs the exact outer windshield slope
+      const buildFlushCockpit = (ws0x, ws0y, ws1x, ws1y, topF, sillF, endX, aftKickF, mullXs, glassFill = f, mullCol = mull) => {
+        const inset = 0.018; // thin structural windshield frame parallel to outer skin
+        const tBot = (ws0y - sillF) / (ws0y - ws1y);
+        const tTop = (ws0y - topF) / (ws0y - ws1y);
+        const xBotF = ox + nl * (ws0x + (ws1x - ws0x) * tBot + inset);
+        const xTopF = ox + nl * (ws0x + (ws1x - ws0x) * tTop + inset);
+        const xEnd = ox + nl * endX;
+        const yTop = crownY + H * topF;
+        const ySill = crownY + H * sillF;
+        const yAftBot = ySill - H * aftKickF;
+        const xKickStart = aftKickF > 0.005 ? (ox + nl * (endX - 0.11)) : xEnd;
+
+        let g = `<path d="M ${xBotF.toFixed(1)} ${ySill.toFixed(1)} ` +
+          `L ${xTopF.toFixed(1)} ${yTop.toFixed(1)} ` +
+          `L ${(xEnd - nl * 0.015).toFixed(1)} ${(yTop + H * 0.008).toFixed(1)} ` +
+          `L ${xEnd.toFixed(1)} ${yAftBot.toFixed(1)} ` +
+          (aftKickF > 0.005 ? `L ${xKickStart.toFixed(1)} ${ySill.toFixed(1)} ` : '') +
+          `Z" fill="${glassFill}" stroke="${st}" stroke-width="0.75"/>`;
+
+        for (const mx of mullXs) {
+          const xT = ox + nl * mx.t;
+          const xB = ox + nl * mx.b;
+          g += `<line x1="${xT.toFixed(1)}" y1="${yTop.toFixed(1)}" x2="${xB.toFixed(1)}" y2="${ySill.toFixed(1)}" stroke="${mullCol}" stroke-width="1.15" opacity="${mullOp}"/>`;
+        }
+        return g;
+      };
+
+      const radomeSeam = (frac, topFrac, botFrac) => {
+        const sx = ox + nl * frac;
+        const yT = crownY + H * topFrac;
+        const yB = crownY + H * botFrac;
+        return `<path d="M ${sx.toFixed(1)} ${yT.toFixed(1)} Q ${(sx + 1.8).toFixed(1)} ${((yT + yB) / 2).toFixed(1)}, ${(sx + 0.4).toFixed(1)} ${yB.toFixed(1)}" fill="none" stroke="${st}" stroke-width="0.65" opacity="0.34"/>`;
+      };
+
+      const p = ac.noseProfile;
+      let noseUpper = '';
+      let noseLower = '';
+      let cockpit = '';
+      let details = '';
+
+      if (p === 'gulf_g7' || p === 'gulf_g8') {
+        // 1. GULFSTREAM: Strictly convex unbroken Gulfstream ogive + contour-hugging curved 2-pane panoramic glazing
+        const isG8 = p === 'gulf_g8';
+        const og = buildContinuousOgive(isG8 ? 0.63 : 0.62, 0.065, 0.30, 0.31, 0.80, 0.90);
+        noseUpper = og.upper;
+        noseLower = buildChin(og.tipY, 0.085, 0.80);
+
+        const yTop = crownY + H * 0.16;
+        const ySill = crownY + H * 0.345;
+        const xBF = ox + nl * 0.295, xTF = ox + nl * 0.515, xEnd = ox + nl * 0.77;
+        cockpit = `<path d="M ${xBF.toFixed(1)} ${ySill.toFixed(1)} ` +
+          `Q ${(ox + nl * 0.39).toFixed(1)} ${(yTop + H * 0.035).toFixed(1)}, ${xTF.toFixed(1)} ${yTop.toFixed(1)} ` +
+          `L ${(xEnd - nl * 0.05).toFixed(1)} ${yTop.toFixed(1)} ` +
+          `Q ${(xEnd + nl * 0.01).toFixed(1)} ${(yTop + H * 0.02).toFixed(1)}, ${xEnd.toFixed(1)} ${(ySill - H * 0.04).toFixed(1)} ` +
+          `Q ${(xEnd - nl * 0.015).toFixed(1)} ${ySill.toFixed(1)}, ${(xEnd - nl * 0.06).toFixed(1)} ${ySill.toFixed(1)} Z" fill="${f}" stroke="${st}" stroke-width="0.75"/>` +
+          `<line x1="${(ox + nl * 0.545).toFixed(1)}" y1="${yTop.toFixed(1)}" x2="${(ox + nl * 0.50).toFixed(1)}" y2="${ySill.toFixed(1)}" stroke="${mull}" stroke-width="1.2" opacity="${mullOp}"/>`;
+        details = radomeSeam(0.21, 0.42, 0.88);
+      }
+
+      else if (p === 'falcon_6x') {
+        // 2. FALCON 6X: Sleek pointed conical radome + crisp raked 3-pane Falcon visor + skylight bar
+        const sn = buildSteppedVisorNose(0.63, 0.055, 0.35, 0.37, 0.57, 0.11, 0.84);
+        noseUpper = sn.upper;
+        noseLower = buildChin(sn.tipY, 0.075, 0.76);
+        cockpit = buildFlushCockpit(0.35, 0.37, 0.57, 0.11, 0.16, 0.37, 0.77, 0.015, [
+          { t: 0.55, b: 0.50 },
+          { t: 0.67, b: 0.65 }
+        ]);
+        details = radomeSeam(0.22, 0.46, 0.88) +
+          `<line x1="${(ox + nl * 0.96).toFixed(1)}" y1="${(crownY + 1.1).toFixed(1)}" x2="${(ox + nl * 1.10).toFixed(1)}" y2="${(crownY + 1.1).toFixed(1)}" stroke="${theme.accent}" stroke-width="1.8" opacity="0.85"/>`;
+      }
+
+      else if (p === 'falcon_8x') {
+        // 3. FALCON 900/2000/7X/8X: Elongated pointed Mirage-heritage radome + classic 3-pane raked Falcon visor
+        const sn = buildSteppedVisorNose(0.64, 0.05, 0.38, 0.37, 0.60, 0.11, 0.86);
+        noseUpper = sn.upper;
+        noseLower = buildChin(sn.tipY, 0.07, 0.78);
+        cockpit = buildFlushCockpit(0.38, 0.37, 0.60, 0.11, 0.16, 0.37, 0.79, 0.015, [
+          { t: 0.58, b: 0.53 },
+          { t: 0.69, b: 0.67 }
+        ]);
+        details = radomeSeam(0.24, 0.46, 0.88);
+      }
+
+      else if (p === 'falcon_10x') {
+        // 4. FALCON 10X: Long high-speed conical nose + flush 3-pane Rafale-heritage visor with kicked aft sill
+        const sn = buildSteppedVisorNose(0.64, 0.05, 0.37, 0.35, 0.60, 0.10, 0.88);
+        noseUpper = sn.upper;
+        noseLower = buildChin(sn.tipY, 0.07, 0.80);
+        const glassCol = isLightSurface ? f : '#030917';
+        cockpit = buildFlushCockpit(0.37, 0.35, 0.60, 0.10, 0.15, 0.35, 0.79, 0.04, [
+          { t: 0.57, b: 0.52 },
+          { t: 0.68, b: 0.66 }
+        ], glassCol, mull);
+        details = radomeSeam(0.23, 0.45, 0.88);
+      }
+
+      else if (p === 'praetor') {
+        // 5. PRAETOR / ERJ-550: Sharp slender Embraer shark-nose cone + raked 3-pane windshield with kicked aft sill
+        const sn = buildSteppedVisorNose(0.63, 0.05, 0.36, 0.37, 0.57, 0.11, 0.83);
+        noseUpper = sn.upper;
+        noseLower = buildChin(sn.tipY, 0.07, 0.76);
+        cockpit = buildFlushCockpit(0.36, 0.37, 0.57, 0.11, 0.16, 0.37, 0.77, 0.045, [
+          { t: 0.55, b: 0.50 },
+          { t: 0.66, b: 0.65 }
+        ]);
+        details = radomeSeam(0.22, 0.46, 0.88);
+      }
+
+      else if (p === 'erj145') {
+        // 6. ERJ-135 / 140 / 145XR: Classic pointed Embraer regional dart radome + crisp ~34° flat 3-pane windshield
+        const sn = buildSteppedVisorNose(0.62, 0.05, 0.37, 0.38, 0.57, 0.11, 0.81);
+        noseUpper = sn.upper;
+        noseLower = buildChin(sn.tipY, 0.07, 0.75);
+        cockpit = buildFlushCockpit(0.37, 0.38, 0.57, 0.11, 0.16, 0.38, 0.76, 0.01, [
+          { t: 0.55, b: 0.51 },
+          { t: 0.66, b: 0.66 }
+        ]);
+        details = radomeSeam(0.22, 0.47, 0.88);
+      }
+
+      else if (p === 'crj') {
+        // 7. CRJ200 / CRJ700 / CRJ900: Rounded-oval Challenger radome + unmistakable ~38° windshield break & flat cockpit roof
+        const sn = buildSteppedVisorNose(0.59, 0.095, 0.31, 0.38, 0.51, 0.10, 0.72);
+        noseUpper = sn.upper;
+        noseLower = buildChin(sn.tipY, 0.11, 0.72);
+        cockpit = buildFlushCockpit(0.31, 0.38, 0.51, 0.10, 0.15, 0.38, 0.74, 0.01, [
+          { t: 0.49, b: 0.45 },
+          { t: 0.62, b: 0.62 }
+        ]);
+        details = radomeSeam(0.19, 0.45, 0.88);
+      }
+
+      else if (p === 'e195_e2') {
+        // 8. E175 / E195-E2 / F70 / BAe 146: Parabolic airliner radome + ~35° flat windshield & pentagonal aft pane
+        const sn = buildSteppedVisorNose(0.59, 0.095, 0.34, 0.34, 0.54, 0.09, 0.76);
+        noseUpper = sn.upper;
+        noseLower = buildChin(sn.tipY, 0.115, 0.74);
+        cockpit = buildFlushCockpit(0.34, 0.34, 0.54, 0.09, 0.14, 0.34, 0.73, 0.05, [
+          { t: 0.51, b: 0.47 },
+          { t: 0.62, b: 0.62 }
+        ]);
+        details = radomeSeam(0.20, 0.43, 0.88);
+      }
+
+      else {
+        // 9. A220-300: Strictly convex continuous 787/CSeries dolphin nose + contour-hugging wraparound bandit-mask cockpit
+        const og = buildContinuousOgive(0.59, 0.095, 0.28, 0.27, 0.76, 0.84);
+        noseUpper = og.upper;
+        noseLower = buildChin(og.tipY, 0.115, 0.74);
+        const glassCol = isLightSurface ? f : '#030917';
+        const yTop = crownY + H * 0.145;
+        const ySill = crownY + H * 0.335;
+        const xBF = ox + nl * 0.255, xTF = ox + nl * 0.475, xEnd = ox + nl * 0.72;
+        cockpit = `<path d="M ${xBF.toFixed(1)} ${ySill.toFixed(1)} ` +
+          `Q ${(ox + nl * 0.35).toFixed(1)} ${(yTop + H * 0.035).toFixed(1)}, ${xTF.toFixed(1)} ${yTop.toFixed(1)} ` +
+          `L ${xEnd.toFixed(1)} ${(yTop + H * 0.01).toFixed(1)} ` +
+          `L ${xEnd.toFixed(1)} ${(ySill - H * 0.048).toFixed(1)} ` +
+          `L ${(ox + nl * 0.61).toFixed(1)} ${ySill.toFixed(1)} Z" fill="${glassCol}" stroke="${st}" stroke-width="0.75"/>` +
+          `<line x1="${(ox + nl * 0.495).toFixed(1)}" y1="${yTop.toFixed(1)}" x2="${(ox + nl * 0.455).toFixed(1)}" y2="${ySill.toFixed(1)}" stroke="${mull}" stroke-width="1.15" opacity="${mullOp}"/>` +
+          `<line x1="${(ox + nl * 0.61).toFixed(1)}" y1="${(yTop + 0.4).toFixed(1)}" x2="${(ox + nl * 0.61).toFixed(1)}" y2="${ySill.toFixed(1)}" stroke="${mull}" stroke-width="1.15" opacity="${mullOp}"/>`;
+        details = radomeSeam(0.18, 0.39, 0.88);
+      }
+
+      const d = `${noseUpper} ${tailAndBellyBack} ${noseLower}`;
+      return { d, cockpit, details, tailTipY: apuMidY, fusTipX, tailStartX };
+    }
+
+    // =========================================================================
+    // 7. SIDE PROFILE AIRCRAFT RENDERER
+    // =========================================================================
+    function drawSideAircraft(ac, datumX, groundY, s, theme, opts = {}) {
+      const isGhost = !!opts.isGhost;
+      const ghostColor = opts.ghostColor || '#f59e0b';
+      const chainData = buildCabinChain(ac);
+      const vr = getVerticalRatios(ac);
+      const ws = WIN_SPECS[ac.winStyle];
+      const nm = NOSE_META[ac.noseProfile];
+
+      const L = ac.len * s;
+      const fusLPx = calcFusLen(ac) * s;
+      const H = ac.fusH * s;
+      const gearH = ac.gearH * s;
+      const bellyY = groundY - gearH;
+      const crownY = bellyY - H;
+      const winCY = crownY + H * vr.winCYRatio;
+      const floorY = crownY + H * vr.floorRatio;
+
+      const wingCenterPx = chainData.wingCenterFt * s;
+      let ox = datumX;
+      if (state.align === 'tail') ox = datumX - L;
+      else if (state.align === 'wing') ox = datumX - wingCenterPx;
+      const overallTailX = ox + L;
+      const fusTipX = ox + fusLPx;
+      const wingX = ox + wingCenterPx;
+
+      const fillCol = isGhost ? 'none' : theme.fuseFill;
+      const strokeCol = isGhost ? ghostColor : theme.fuseStroke;
+      const famCol = FAMILY_COLORS[ac.family] || theme.accent;
+      const clipId = `clip-s-${ac.id}-${isGhost ? 'g' : 'p'}-${Math.round(groundY)}`;
+
+      const fuse = buildSideFuselageAndNose(ac, ox, crownY, s, theme, winCY);
+      const nl = ac.noseLen * s;
+      const tl = ac.tailLen * s;
+
+      // True-to-scale Empennage anchored cleanly on top of fuselage tailcone while reaching overallTailX (ac.len)
+      const finH = ac.finAboveCrown * s;
+      const finTopY = crownY - finH;
+      const finRootPx = ac.finRoot * s;
+      const finTipPx = ac.finTip * s;
+      const sweepDx = Math.tan((ac.finSweep * Math.PI) / 180) * finH;
+
+      let finTipTrailX, finTipLeadX, finRootLeadX, finRootTrailX;
+      if (ac.tailType === 't-tail') {
+        finTipTrailX = overallTailX - 1.8 * s;
+        finTipLeadX = finTipTrailX - finTipPx;
+        finRootLeadX = finTipLeadX - sweepDx;
+        finRootTrailX = Math.min(fusTipX - 1.0 * s, finRootLeadX + finRootPx);
+      } else if (ac.tailType === 'cruciform' || ac.tailType === 'trijet-cruciform') {
+        finTipTrailX = overallTailX - 0.6 * s;
+        finTipLeadX = finTipTrailX - finTipPx;
+        finRootLeadX = finTipLeadX - sweepDx;
+        finRootTrailX = Math.min(fusTipX - 0.8 * s, finRootLeadX + finRootPx);
+      } else {
+        finRootTrailX = fusTipX - 2.4 * s;
+        finRootLeadX = finRootTrailX - finRootPx;
+        finTipLeadX = finRootLeadX + sweepDx;
+        finTipTrailX = finTipLeadX + finTipPx;
+      }
+      const dorsalX = finRootLeadX - 4.2 * s;
+      // Seamless spine Y at finRootTrailX: seat cleanly inside upper tailcone when solid, exact spine when ghost
+      const spineAtFinTrailY = isGhost ? (crownY + H * 0.22) : (fuse.tailTipY - H * 0.01);
+
+      let out = `<g class="ac-side ac-clickable" data-id="${ac.id}" ${isGhost ? `opacity="${state.ghostOpacity}"` : ''}>`;
+      out += `<defs><clipPath id="${clipId}"><path d="${fuse.d}"/></clipPath></defs>`;
+
+      // 1. Vertical Tail Fin (cleanly terminated along upper spine so Ghost Overlay has zero interior bleed!)
+      const finFill = isGhost ? 'none' : (state.layers.livery && theme.livery ? theme.tailColor : famCol);
+      const finOp = isGhost ? 1 : (state.layers.livery && theme.livery ? 0.92 : 0.78);
+      out += `<path d="M ${dorsalX.toFixed(1)} ${(crownY + 0.6).toFixed(1)} ` +
+             `Q ${(finRootLeadX - 0.6 * s).toFixed(1)} ${(crownY - 0.2 * s).toFixed(1)}, ${(finRootLeadX + sweepDx * 0.14).toFixed(1)} ${(crownY - finH * 0.14).toFixed(1)} ` +
+             `L ${finTipLeadX.toFixed(1)} ${finTopY.toFixed(1)} L ${finTipTrailX.toFixed(1)} ${finTopY.toFixed(1)} ` +
+             `L ${finRootTrailX.toFixed(1)} ${spineAtFinTrailY.toFixed(1)} L ${dorsalX.toFixed(1)} ${(crownY + 0.8).toFixed(1)} Z" ` +
+             `fill="${finFill}" fill-opacity="${finOp}" stroke="${strokeCol}" stroke-width="${isGhost ? 1.5 : 1.15}" ${isGhost ? 'stroke-dasharray="5,3"' : ''}/>`;
+      if (!isGhost) {
+        out += `<line x1="${(finTipTrailX - finTipPx * 0.30).toFixed(1)}" y1="${(finTopY + 1).toFixed(1)}" x2="${(finRootTrailX - (finRootTrailX - finRootLeadX) * 0.26).toFixed(1)}" y2="${(spineAtFinTrailY - 1).toFixed(1)}" stroke="${strokeCol}" stroke-width="0.8" opacity="0.55"/>`;
+      }
+
+      // 2. Tri-jet Dorsal #2 S-Duct & Center Nozzle (Falcon 9000 / 70X / 8X / 80X)
+      if (ac.tailType === 'trijet-cruciform') {
+        const intakeX = finRootLeadX - 3.2 * s;
+        const intakeH = 2.5 * s;
+        out += `<path d="M ${intakeX.toFixed(1)} ${(crownY - intakeH).toFixed(1)} C ${(intakeX + 4.0 * s).toFixed(1)} ${(crownY - intakeH).toFixed(1)}, ${(finRootLeadX + 3.0 * s).toFixed(1)} ${(crownY - 0.4 * s).toFixed(1)}, ${(fusTipX - 1.5 * s).toFixed(1)} ${(fuse.tailTipY - 1.1 * s).toFixed(1)} L ${fusTipX.toFixed(1)} ${(fuse.tailTipY - 1.0 * s).toFixed(1)} L ${fusTipX.toFixed(1)} ${(fuse.tailTipY + 1.0 * s).toFixed(1)} L ${intakeX.toFixed(1)} ${(crownY + 0.8).toFixed(1)} Z" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.1"/>`;
+        if (!isGhost) {
+          out += `<ellipse cx="${intakeX.toFixed(1)}" cy="${(crownY - intakeH * 0.50).toFixed(1)}" rx="${(0.62 * s).toFixed(1)}" ry="${(intakeH * 0.46).toFixed(1)}" fill="${theme.winFill}" stroke="${strokeCol}" stroke-width="0.8"/>`;
+        }
+      }
+
+      // 3. Fuselage Barrel, Lofted Nose & APU Exhaust Port
+      out += `<path d="${fuse.d}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="${isGhost ? 1.65 : 1.35}" ${isGhost ? 'stroke-dasharray="5,3"' : ''}/>`;
+      if (!isGhost) {
+        out += `<line x1="${fusTipX.toFixed(1)}" y1="${(fuse.tailTipY - H * 0.035).toFixed(1)}" x2="${(fusTipX - 1.1 * s).toFixed(1)}" y2="${(fuse.tailTipY - H * 0.025).toFixed(1)}" stroke="${strokeCol}" stroke-width="0.9" opacity="0.7"/>`;
+      }
+
+      // 4. Horizontal Stabilizer + T-Tail Bullet Pod Fairing
+      const drawHStab = (hY, lX, tX, thick) => {
+        const len = tX - lX, hT = thick * s;
+        return `<path d="M ${lX.toFixed(1)} ${hY.toFixed(1)} Q ${(lX + len * 0.28).toFixed(1)} ${(hY - hT * 0.72).toFixed(1)}, ${tX.toFixed(1)} ${(hY + hT * 0.05).toFixed(1)} L ${tX.toFixed(1)} ${(hY + hT * 0.22).toFixed(1)} Q ${(lX + len * 0.30).toFixed(1)} ${(hY + hT * 0.68).toFixed(1)}, ${lX.toFixed(1)} ${hY.toFixed(1)} Z" fill="${isGhost ? 'none' : theme.wingFill}" stroke="${strokeCol}" stroke-width="1.05" ${isGhost ? 'stroke-dasharray="4,2"' : ''}/>`;
+      };
+      if (ac.tailType === 't-tail') {
+        const bulletL = finTipLeadX - 2.0 * s;
+        const bulletT = overallTailX;
+        out += drawHStab(finTopY + 0.35 * s, bulletL, bulletT, 1.25);
+      } else if (ac.tailType === 'cruciform' || ac.tailType === 'trijet-cruciform') {
+        const frac = ac.tailType === 'trijet-cruciform' ? 0.32 : 0.38;
+        const hY = crownY - finH * frac;
+        const fLead = finRootLeadX + sweepDx * frac;
+        const fTrail = finRootTrailX + (finTipTrailX - finRootTrailX) * frac;
+        out += drawHStab(hY, fLead - 1.0 * s, Math.min(overallTailX, fTrail + 1.8 * s), 1.05);
+      } else {
+        out += drawHStab(fuse.tailTipY + 0.2 * s, fusTipX - tl * 0.50, overallTailX, 1.2);
+      }
+
+      // Ventral Fuel Tank Canoe (Praetor 600 ONLY — deleted on ERJ-550)
+      if (!isGhost && ac.ventralCanoe) {
+        const cX1 = ox + (chainData.wingLE - 3.5) * s;
+        const cX2 = ox + (chainData.wingTE + 5.0) * s;
+        out += `<path d="M ${cX1.toFixed(1)} ${bellyY.toFixed(1)} Q ${(cX1 + (cX2 - cX1) * 0.5).toFixed(1)} ${(bellyY + 1.25 * s).toFixed(1)}, ${cX2.toFixed(1)} ${bellyY.toFixed(1)} Z" fill="${theme.wingFill}" stroke="${strokeCol}" stroke-width="0.95"/>`;
+      }
+
+      // Tail Skid (G9000, G9500, Falcon 80X, Falcon 130X-ER)
+      if (!isGhost && ac.tailSkid) {
+        const skX = fuse.tailStartX + 1.5 * s;
+        out += `<path d="M ${skX.toFixed(1)} ${(bellyY - 0.2).toFixed(1)} L ${(skX + 2.4 * s).toFixed(1)} ${(bellyY + 0.85 * s).toFixed(1)} L ${(skX + 4.0 * s).toFixed(1)} ${(bellyY - 0.4).toFixed(1)}" fill="none" stroke="#f59e0b" stroke-width="1.5"/>`;
+      }
+
+      // Stretch Plugs Overlay
+      if (!isGhost && state.layers.stretchPlugs && ac.stretchPlugs) {
+        out += `<g clip-path="url(#${clipId})">`;
+        ac.stretchPlugs.forEach(p => {
+          out += `<rect x="${(ox + p.x * s).toFixed(1)}" y="${crownY.toFixed(1)}" width="${(p.w * s).toFixed(1)}" height="${H.toFixed(1)}" fill="#10b981" fill-opacity="0.18" stroke="#10b981" stroke-width="1" stroke-dasharray="3,2"/>`;
+        });
+        out += `</g>`;
+      }
+
+      // Livery Cheatlines clipped cleanly inside fuselage
+      if (!isGhost && state.layers.livery && theme.livery) {
+        const cTop = crownY + H * vr.cheatTopRatio;
+        const cH = H * (vr.cheatBotRatio - vr.cheatTopRatio);
+        out += `<g clip-path="url(#${clipId})">`;
+        out += `<rect x="${ox.toFixed(1)}" y="${cTop.toFixed(1)}" width="${fusLPx.toFixed(1)}" height="${(cH * 0.62).toFixed(1)}" fill="${theme.cheat1}" opacity="0.9"/>`;
+        out += `<rect x="${ox.toFixed(1)}" y="${(cTop + cH * 0.68).toFixed(1)}" width="${fusLPx.toFixed(1)}" height="${(cH * 0.32).toFixed(1)}" fill="${theme.cheat2}" opacity="0.85"/>`;
+        out += `</g>`;
+      }
+
+      // Distinct Cockpit Glazing & Nose Details (clipped strictly inside fuselage outline!)
+      if (!isGhost) {
+        out += `<g clip-path="url(#${clipId})">${fuse.cockpit}${fuse.details}</g>`;
+      }
+
+      // 5. Wing-to-Body Fairing Canoe, Airfoil Root & Canted Wingtip/Sharklet
+      const wLE = ox + chainData.wingLE * s;
+      const wTE = ox + chainData.wingTE * s;
+      const wChord = wTE - wLE;
+      const wRootTopY = crownY + H * vr.wingRootTopRatio;
+      if (!isGhost) {
+        const fLE = wLE - 2.4 * s;
+        const fTE = wTE + 3.2 * s;
+        if (ac.isHighWing) {
+          // High-mounted shoulder wing fairing & anhedral wing (BAe 146 / Avro RJ)
+          const hwTopY = crownY - H * 0.14;
+          const hwBotY = crownY + H * 0.10;
+          out += `<path d="M ${fLE.toFixed(1)} ${(crownY + H * 0.04).toFixed(1)} ` +
+            `Q ${(wLE + wChord * 0.36).toFixed(1)} ${hwTopY.toFixed(1)}, ${fTE.toFixed(1)} ${(crownY + H * 0.03).toFixed(1)} ` +
+            `L ${wTE.toFixed(1)} ${hwBotY.toFixed(1)} L ${wLE.toFixed(1)} ${hwBotY.toFixed(1)} Z" ` +
+            `fill="${theme.wingFill}" stroke="${strokeCol}" stroke-width="0.95" opacity="0.96"/>`;
+        } else {
+          // Smooth belly wing-to-body fairing canoe
+          out += `<path d="M ${fLE.toFixed(1)} ${(bellyY - H * 0.04).toFixed(1)} ` +
+            `Q ${(wLE + wChord * 0.32).toFixed(1)} ${(wRootTopY - H * 0.02).toFixed(1)}, ${fTE.toFixed(1)} ${(bellyY - H * 0.05).toFixed(1)} ` +
+            `Q ${(wLE + wChord * 0.50).toFixed(1)} ${(bellyY + H * 0.07).toFixed(1)}, ${fLE.toFixed(1)} ${(bellyY - H * 0.04).toFixed(1)} Z" ` +
+            `fill="${theme.wingFill}" stroke="${strokeCol}" stroke-width="0.95" opacity="0.94"/>`;
+          // Cambered airfoil root section + swept wingtip/sharklet (on underwing jets where it clears rear nacelles cleanly)
+          if (ac.isUnderwing) {
+            const tipSweepPx = Math.tan((ac.wingSweep * Math.PI) / 180) * ((ac.span - ac.fusW) * 0.5) * s;
+            const tipX = wLE + tipSweepPx;
+            const tipC = ac.wingTipChord * s;
+            const tipY = bellyY - H * 0.14;
+            out += `<path d="M ${wLE.toFixed(1)} ${(bellyY - H * 0.06).toFixed(1)} L ${tipX.toFixed(1)} ${tipY.toFixed(1)} L ${(tipX + tipC).toFixed(1)} ${(tipY + H * 0.02).toFixed(1)} L ${wTE.toFixed(1)} ${(bellyY - H * 0.04).toFixed(1)} Z" fill="${theme.wingFill}" fill-opacity="0.55" stroke="${strokeCol}" stroke-width="0.85"/>`;
+            if (ac.wingtips !== 'raked' && ac.wingtips !== 'none') {
+              const wlH = 3.8 * s;
+              out += `<path d="M ${tipX.toFixed(1)} ${tipY.toFixed(1)} L ${(tipX + tipC * 0.55).toFixed(1)} ${(tipY - wlH).toFixed(1)} L ${(tipX + tipC * 1.05).toFixed(1)} ${(tipY - wlH).toFixed(1)} L ${(tipX + tipC).toFixed(1)} ${(tipY + H * 0.02).toFixed(1)} Z" fill="${famCol}" fill-opacity="0.65" stroke="${strokeCol}" stroke-width="0.8"/>`;
+            }
+          } else {
+            // Crisp cambered root airfoil chord line inside wing-to-body fairing for rear-engine jets
+            out += `<path d="M ${wLE.toFixed(1)} ${(bellyY - H * 0.05).toFixed(1)} Q ${(wLE + wChord * 0.34).toFixed(1)} ${(wRootTopY - H * 0.05).toFixed(1)}, ${wTE.toFixed(1)} ${(bellyY - H * 0.04).toFixed(1)} Q ${(wLE + wChord * 0.38).toFixed(1)} ${(bellyY + H * 0.01).toFixed(1)}, ${wLE.toFixed(1)} ${(bellyY - H * 0.05).toFixed(1)} Z" fill="${theme.surface2}" stroke="${strokeCol}" stroke-width="0.85"/>`;
+          }
+        }
+      }
+
+      // 6. UNIFIED CHAIN DOORS, EXITS & AUTHENTIC FAMILY WINDOWS
+      if (!isGhost) {
+        const doorTopY = crownY + H * vr.doorTopRatio;
+        const doorH = H * (vr.doorBotRatio - vr.doorTopRatio);
+        const exitTopY = crownY + H * vr.exitTopRatio;
+        const exitH = H * (vr.exitBotRatio - vr.exitTopRatio);
+        const doorWPx = ac.doorW * s;
+        const exitStroke = state.layers.exitSpacing ? '#f43f5e' : strokeCol;
+
+        for (const it of chainData.items) {
+          const cxPx = ox + it.cx * s;
+          const lpStr = it.leftPillar !== null ? `${it.leftPillar.toFixed(2)} ft` : '—';
+          const rpStr = it.rightPillar !== null ? `${it.rightPillar.toFixed(2)} ft` : '—';
+          const hudAttrs = `class="bay-hover" data-ac="${ac.name}" data-bay="${it.label}" data-nose="${nm.tag}" data-sta="${it.cx.toFixed(2)}" data-wspec="${ws.desc}" data-lp="${lpStr}" data-rp="${rpStr}"`;
+
+          if (it.isDoor) {
+            out += `<rect x="${(cxPx - doorWPx / 2).toFixed(2)}" y="${doorTopY.toFixed(2)}" width="${doorWPx.toFixed(2)}" height="${doorH.toFixed(2)}" rx="${(doorWPx * 0.16).toFixed(2)}" fill="${theme.fuseFill}" stroke="${exitStroke}" stroke-width="${state.layers.exitSpacing ? 1.25 : 0.9}" ${hudAttrs}/>`;
+            out += `<line x1="${(cxPx + doorWPx * 0.16).toFixed(2)}" y1="${(doorTopY + doorH * 0.62).toFixed(2)}" x2="${(cxPx + doorWPx * 0.30).toFixed(2)}" y2="${(doorTopY + doorH * 0.62).toFixed(2)}" stroke="${strokeCol}" stroke-width="0.9"/>`;
+            if (!ac.isVip) {
+              const pW = doorWPx * 0.32;
+              const pH = Math.min(ws.h * s * 0.72, doorH * 0.28);
+              out += `<rect x="${(cxPx - pW / 2).toFixed(2)}" y="${(winCY - pH / 2).toFixed(2)}" width="${pW.toFixed(2)}" height="${pH.toFixed(2)}" rx="${(pW * 0.35).toFixed(2)}" ry="${(pW * 0.35).toFixed(2)}" fill="${theme.winFill}" stroke="${strokeCol}" stroke-width="0.7" ${hudAttrs}/>`;
+            }
+          } else if (it.tok === 'E') {
+            const hatchW = Math.max(ws.w * s * 1.18, 2.0 * s);
+            out += `<rect x="${(cxPx - hatchW / 2).toFixed(2)}" y="${exitTopY.toFixed(2)}" width="${hatchW.toFixed(2)}" height="${exitH.toFixed(2)}" rx="2" fill="none" stroke="${exitStroke}" stroke-width="${state.layers.exitSpacing ? 1.3 : 0.9}" ${hudAttrs}/>`;
+            out += drawWindow(cxPx, winCY, ac.winStyle, s, theme.winFill, strokeCol, hudAttrs);
+          } else {
+            out += drawWindow(cxPx, winCY, ac.winStyle, s, theme.winFill, strokeCol, hudAttrs);
+          }
+        }
+      }
+
+      // 7. Sculpted Aerodynamic Turbofan Nacelles & Pylons (replaces <rect> pill-boxes!)
+      const nacH = ac.nacOD * s;
+      const nacL = nacH * (ac.nacOD >= 7.0 ? 1.95 : 2.28);
+      const isRearGTF = !ac.isUnderwing && ac.nacOD >= 7.0;
+      const nacFill = isGhost ? 'none' : (isRearGTF ? '#f59e0b' : theme.surface2);
+      const nacFillOp = isGhost ? 1 : (isRearGTF ? 0.22 : 1);
+      const nacStroke = isGhost ? ghostColor : (isRearGTF ? '#f59e0b' : strokeCol);
+      const nx = ox + ac.nacX * s;
+      const ny = !ac.isUnderwing
+        ? (crownY + H * 0.16 - (isRearGTF ? nacH * 0.14 : 0))
+        : (ac.isHighWing ? (crownY + H * 0.18) : (bellyY - 0.12 * nacH));
+
+      // Underwing forward-swept pylon or rear-fuselage pylon shadow
+      if (!isGhost) {
+        if (ac.isHighWing) {
+          out += `<path d="M ${(nx + nacL * 0.25).toFixed(1)} ${(ny + nacH * 0.08).toFixed(1)} L ${(wLE + wChord * 0.15).toFixed(1)} ${(crownY + H * 0.06).toFixed(1)} L ${(wLE + wChord * 0.50).toFixed(1)} ${(crownY + H * 0.06).toFixed(1)} L ${(nx + nacL * 0.85).toFixed(1)} ${(ny + nacH * 0.12).toFixed(1)} Z" fill="${theme.wingFill}" stroke="${strokeCol}" stroke-width="0.8"/>`;
+        } else if (ac.isUnderwing) {
+          out += `<path d="M ${(nx + nacL * 0.30).toFixed(1)} ${(ny + nacH * 0.08).toFixed(1)} L ${(wLE + wChord * 0.06).toFixed(1)} ${(bellyY - H * 0.05).toFixed(1)} L ${(wLE + wChord * 0.42).toFixed(1)} ${(bellyY - H * 0.04).toFixed(1)} L ${(nx + nacL * 0.86).toFixed(1)} ${(ny + nacH * 0.16).toFixed(1)} Z" fill="${theme.wingFill}" stroke="${strokeCol}" stroke-width="0.85"/>`;
+        } else {
+          out += `<path d="M ${(nx + nacL * 0.24).toFixed(1)} ${(ny + nacH * 0.86).toFixed(1)} L ${(nx + nacL * 0.84).toFixed(1)} ${(ny + nacH * 0.82).toFixed(1)} L ${(nx + nacL * 0.90).toFixed(1)} ${(ny + nacH * 0.98).toFixed(1)} L ${(nx + nacL * 0.32).toFixed(1)} ${(ny + nacH * 0.98).toFixed(1)} Z" fill="${theme.wingFill}" opacity="0.65"/>`;
+        }
+      }
+
+      // Sculpted cambered turbofan cowling + intake lip + core exhaust cone
+      const lipX = nx + nacL * 0.09;
+      const aftTopY = ny + nacH * 0.10;
+      const aftBotY = ny + nacH * 0.90;
+      const cowlingD = `M ${nx.toFixed(1)} ${(ny + nacH * 0.14).toFixed(1)} ` +
+        `Q ${(nx + nacL * 0.04).toFixed(1)} ${ny.toFixed(1)}, ${(nx + nacL * 0.36).toFixed(1)} ${ny.toFixed(1)} ` +
+        `C ${(nx + nacL * 0.68).toFixed(1)} ${ny.toFixed(1)}, ${(nx + nacL * 0.88).toFixed(1)} ${(aftTopY - nacH * 0.03).toFixed(1)}, ${(nx + nacL).toFixed(1)} ${aftTopY.toFixed(1)} ` +
+        `L ${(nx + nacL).toFixed(1)} ${aftBotY.toFixed(1)} ` +
+        `C ${(nx + nacL * 0.88).toFixed(1)} ${(aftBotY + nacH * 0.03).toFixed(1)}, ${(nx + nacL * 0.68).toFixed(1)} ${(ny + nacH).toFixed(1)}, ${(nx + nacL * 0.36).toFixed(1)} ${(ny + nacH).toFixed(1)} ` +
+        `Q ${(nx + nacL * 0.04).toFixed(1)} ${(ny + nacH).toFixed(1)}, ${nx.toFixed(1)} ${(ny + nacH * 0.84).toFixed(1)} Z`;
+      out += `<path d="${cowlingD}" fill="${nacFill}" fill-opacity="${nacFillOp}" stroke="${nacStroke}" stroke-width="${isRearGTF ? 1.4 : 1.15}" ${isGhost ? 'stroke-dasharray="4,2"' : ''}/>`;
+      if (!isGhost) {
+        // Metallic intake lip ring, fan-cowl seam & tapered core exhaust plug
+        out += `<line x1="${lipX.toFixed(1)}" y1="${(ny + nacH * 0.03).toFixed(1)}" x2="${lipX.toFixed(1)}" y2="${(ny + nacH * 0.97).toFixed(1)}" stroke="${nacStroke}" stroke-width="0.85" opacity="0.72"/>`;
+        out += `<line x1="${(nx + nacL * 0.56).toFixed(1)}" y1="${(ny + 0.6).toFixed(1)}" x2="${(nx + nacL * 0.56).toFixed(1)}" y2="${(ny + nacH - 0.6).toFixed(1)}" stroke="${nacStroke}" stroke-width="0.65" opacity="0.45"/>`;
+        const nozL = nacL * 0.17;
+        out += `<path d="M ${(nx + nacL).toFixed(1)} ${(ny + nacH * 0.22).toFixed(1)} L ${(nx + nacL + nozL).toFixed(1)} ${(ny + nacH * 0.34).toFixed(1)} L ${(nx + nacL + nozL).toFixed(1)} ${(ny + nacH * 0.66).toFixed(1)} L ${(nx + nacL).toFixed(1)} ${(ny + nacH * 0.78).toFixed(1)} Z" fill="#64748b" fill-opacity="0.72" stroke="${nacStroke}" stroke-width="0.85"/>`;
+        out += `<polygon points="${(nx + nacL + nozL).toFixed(1)},${(ny + nacH * 0.40).toFixed(1)} ${(nx + nacL + nozL * 1.48).toFixed(1)},${(ny + nacH * 0.50).toFixed(1)} ${(nx + nacL + nozL).toFixed(1)},${(ny + nacH * 0.60).toFixed(1)}" fill="#94a3b8" opacity="0.8"/>`;
+      }
+
+      // 8. CAD Overlays: Window & Floor Datum Guides
+      if (!isGhost && state.layers.datumGuides) {
+        out += `<line x1="${(ox + nl * 0.40).toFixed(1)}" y1="${winCY.toFixed(2)}" x2="${(fusTipX - tl * 0.45).toFixed(1)}" y2="${winCY.toFixed(2)}" stroke="#22d3ee" stroke-width="0.75" stroke-dasharray="4,2" opacity="0.85"/>`;
+        out += `<line x1="${(ox + nl * 0.80).toFixed(1)}" y1="${floorY.toFixed(2)}" x2="${(fusTipX - tl * 0.55).toFixed(1)}" y2="${floorY.toFixed(2)}" stroke="#10b981" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.75"/>`;
+      }
+
+      // 9. CAD Overlay: Nose Profile Callout Badge (positioned cleanly above Part 25 exit-spacing dimensions)
+      if (!isGhost && state.layers.noseCallouts) {
+        const bx = ox + 2;
+        const by = crownY - 36;
+        const bw = nm.tag.length * 5.8 + 14;
+        out += `<g opacity="0.95">` +
+          `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${theme.surface}" stroke="${famCol}" stroke-width="1"/>` +
+          `<text x="${(bx + 7).toFixed(1)}" y="${(by + 11.2).toFixed(1)}" fill="${theme.text}" font-size="9.5" font-weight="600" font-family="monospace">${nm.tag}</text>` +
+          `</g>`;
+      }
+
+      // 10. CAD Overlays: Part 25 Exit Spacing & Wingbox CG Dimensions
+      if (!isGhost && state.layers.exitSpacing && chainData.exitGaps.length) {
+        const gy = crownY - 6;
+        chainData.exitGaps.forEach(g => {
+          const x1 = ox + g.x1 * s;
+          const x2 = ox + g.x2 * s;
+          const ok = g.dist <= 60.0;
+          const col = ok ? '#38bdf8' : '#f43f5e';
+          if (x2 - x1 > 28) {
+            out += `<line x1="${x1.toFixed(1)}" y1="${gy.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${gy.toFixed(1)}" stroke="${col}" stroke-width="0.9" opacity="0.85"/>`;
+            out += `<line x1="${x1.toFixed(1)}" y1="${(gy - 3).toFixed(1)}" x2="${x1.toFixed(1)}" y2="${(gy + 3).toFixed(1)}" stroke="${col}" stroke-width="0.9"/>`;
+            out += `<line x1="${x2.toFixed(1)}" y1="${(gy - 3).toFixed(1)}" x2="${x2.toFixed(1)}" y2="${(gy + 3).toFixed(1)}" stroke="${col}" stroke-width="0.9"/>`;
+            out += `<text x="${((x1 + x2) / 2).toFixed(1)}" y="${(gy - 3).toFixed(1)}" fill="${col}" font-size="8.5" text-anchor="middle" font-family="monospace">${g.lbl}</text>`;
+          }
+        });
+      }
+
+      if (!isGhost && state.layers.dimensions) {
+        const wingFusPct = (chainData.wingCenterFt / calcFusLen(ac)) * 100;
+        const dy = groundY + 12;
+        out += `<polygon points="${wingX.toFixed(1)},${(bellyY + 2).toFixed(1)} ${(wingX - 3.5).toFixed(1)},${(bellyY + 8).toFixed(1)} ${(wingX + 3.5).toFixed(1)},${(bellyY + 8).toFixed(1)}" fill="${theme.accent}" opacity="0.9"/>`;
+        out += `<text x="${wingX.toFixed(1)}" y="${dy.toFixed(1)}" fill="${theme.muted}" font-size="8.8" text-anchor="middle" font-family="monospace">Wing @ ${wingFusPct.toFixed(1)}% Fus (${calcFusLen(ac).toFixed(1)}' fus / ${ac.len.toFixed(1)}' OA)</text>`;
+      }
+
+      // 11. Detailed CAD Landing Gear
+      if (!isGhost) {
+        const ngX = ox + nl * 0.72;
+        const mgX = wingX + 2.2 * s;
+        const wheelR = (ac.mtow > 120000 ? 1.45 : 1.05) * s;
+        const ngR = wheelR * 0.82;
+        const ngCY = groundY - ngR;
+        const mgCY = groundY - wheelR;
+
+        out += `<line x1="${(ox - 10).toFixed(1)}" y1="${groundY.toFixed(1)}" x2="${(overallTailX + 10).toFixed(1)}" y2="${groundY.toFixed(1)}" stroke="${theme.border}" stroke-width="1"/>`;
+
+        out += `<line x1="${ngX.toFixed(1)}" y1="${bellyY.toFixed(1)}" x2="${ngX.toFixed(1)}" y2="${ngCY.toFixed(1)}" stroke="${strokeCol}" stroke-width="1.5"/>`;
+        out += `<line x1="${(ngX + 2.6).toFixed(1)}" y1="${bellyY.toFixed(1)}" x2="${ngX.toFixed(1)}" y2="${(bellyY + (ngCY - bellyY) * 0.56).toFixed(1)}" stroke="${strokeCol}" stroke-width="0.95" opacity="0.85"/>`;
+        out += `<polyline points="${ngX.toFixed(1)},${(bellyY + (ngCY - bellyY) * 0.42).toFixed(1)} ${(ngX - 2.3).toFixed(1)},${(bellyY + (ngCY - bellyY) * 0.58).toFixed(1)} ${ngX.toFixed(1)},${(bellyY + (ngCY - bellyY) * 0.74).toFixed(1)}" fill="none" stroke="${strokeCol}" stroke-width="0.85"/>`;
+        out += `<circle cx="${ngX.toFixed(1)}" cy="${ngCY.toFixed(1)}" r="${ngR.toFixed(1)}" fill="${theme.winFill}" stroke="${strokeCol}" stroke-width="1.15"/>`;
+        out += `<circle cx="${ngX.toFixed(1)}" cy="${ngCY.toFixed(1)}" r="${(ngR * 0.46).toFixed(1)}" fill="none" stroke="${strokeCol}" stroke-width="0.85"/>`;
+
+        out += `<line x1="${mgX.toFixed(1)}" y1="${bellyY.toFixed(1)}" x2="${mgX.toFixed(1)}" y2="${mgCY.toFixed(1)}" stroke="${strokeCol}" stroke-width="1.9"/>`;
+        out += `<line x1="${(mgX - 3.4).toFixed(1)}" y1="${bellyY.toFixed(1)}" x2="${mgX.toFixed(1)}" y2="${(bellyY + (mgCY - bellyY) * 0.58).toFixed(1)}" stroke="${strokeCol}" stroke-width="1.1" opacity="0.85"/>`;
+        out += `<polyline points="${mgX.toFixed(1)},${(bellyY + (mgCY - bellyY) * 0.40).toFixed(1)} ${(mgX + 2.6).toFixed(1)},${(bellyY + (mgCY - bellyY) * 0.56).toFixed(1)} ${mgX.toFixed(1)},${(bellyY + (mgCY - bellyY) * 0.72).toFixed(1)}" fill="none" stroke="${strokeCol}" stroke-width="0.9"/>`;
+        out += `<circle cx="${mgX.toFixed(1)}" cy="${mgCY.toFixed(1)}" r="${wheelR.toFixed(1)}" fill="${theme.winFill}" stroke="${strokeCol}" stroke-width="1.25"/>`;
+        out += `<circle cx="${mgX.toFixed(1)}" cy="${mgCY.toFixed(1)}" r="${(wheelR * 0.48).toFixed(1)}" fill="none" stroke="${strokeCol}" stroke-width="0.9"/>`;
+
+        if (state.layers.tailstrike) {
+          out += `<line x1="${mgX.toFixed(1)}" y1="${groundY.toFixed(1)}" x2="${(fuse.tailStartX + tl * 0.10).toFixed(1)}" y2="${bellyY.toFixed(1)}" stroke="#f43f5e" stroke-width="1" stroke-dasharray="3,2" opacity="0.85"/>`;
+        }
+      }
+
+      out += `</g>`;
+      return { svg: out, ox, tailX: overallTailX, wingX };
+    }
+
+    // =========================================================================
+    // 8. TOP-DOWN PLANFORM NOSE & FUSELAGE BUILDER (TRUE FUSLEN & SCULPTED NACELLES)
+    // =========================================================================
+    function buildTopFuselageAndNose(ac, ox, cy, s, theme, isGhost, strokeCol, fillCol) {
+      const fusL = calcFusLen(ac) * s;
+      const halfW = (ac.fusW * s) / 2;
+      const nl = ac.noseLen * s;
+      const tl = ac.tailLen * s;
+      const fusTipX = ox + fusL;
+      const p = ac.noseProfile;
+
+      // Vertical-tangent radome tip (x=ox) expanding smoothly into constant fuselage barrel
+      let tipR = 0.32, c2 = 0.56;
+      if (p === 'crj') { tipR = 0.38; c2 = 0.46; }
+      else if (p === 'falcon_6x' || p === 'falcon_8x' || p === 'falcon_10x') { tipR = 0.28; c2 = 0.60; }
+      else if (p === 'praetor' || p === 'erj145') { tipR = 0.27; c2 = 0.58; }
+      else if (p === 'e195_e2' || p === 'a220') { tipR = 0.36; c2 = 0.52; }
+
+      const d = `M ${ox.toFixed(1)} ${cy.toFixed(1)} ` +
+        `C ${ox.toFixed(1)} ${(cy - halfW * tipR).toFixed(1)}, ${(ox + nl * c2).toFixed(1)} ${(cy - halfW).toFixed(1)}, ${(ox + nl).toFixed(1)} ${(cy - halfW).toFixed(1)} ` +
+        `L ${(fusTipX - tl).toFixed(1)} ${(cy - halfW).toFixed(1)} ` +
+        `C ${(fusTipX - tl * 0.42).toFixed(1)} ${(cy - halfW).toFixed(1)}, ${(fusTipX - tl * 0.10).toFixed(1)} ${(cy - halfW * 0.20).toFixed(1)}, ${fusTipX.toFixed(1)} ${(cy - halfW * 0.08).toFixed(1)} ` +
+        `L ${fusTipX.toFixed(1)} ${(cy + halfW * 0.08).toFixed(1)} ` +
+        `C ${(fusTipX - tl * 0.10).toFixed(1)} ${(cy + halfW * 0.20).toFixed(1)}, ${(fusTipX - tl * 0.42).toFixed(1)} ${(cy + halfW).toFixed(1)}, ${(fusTipX - tl).toFixed(1)} ${(cy + halfW).toFixed(1)} ` +
+        `L ${(ox + nl).toFixed(1)} ${(cy + halfW).toFixed(1)} ` +
+        `C ${(ox + nl * c2).toFixed(1)} ${(cy + halfW).toFixed(1)}, ${ox.toFixed(1)} ${(cy + halfW * tipR).toFixed(1)}, ${ox.toFixed(1)} ${cy.toFixed(1)} Z`;
+
+      let svg = `<path d="${d}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="${isGhost ? 1.6 : 1.3}" ${isGhost ? 'stroke-dasharray="5,3"' : ''}/>`;
+      if (!isGhost) {
+        const gx = ox + nl * (p === 'crj' ? 0.36 : 0.44);
+        const gw = nl * 0.22;
+        svg += `<path d="M ${(gx + gw).toFixed(1)} ${(cy - halfW * 0.72).toFixed(1)} Q ${gx.toFixed(1)} ${cy.toFixed(1)}, ${(gx + gw).toFixed(1)} ${(cy + halfW * 0.72).toFixed(1)} L ${(gx + gw * 1.45).toFixed(1)} ${(cy + halfW * 0.78).toFixed(1)} Q ${(gx + gw * 0.65).toFixed(1)} ${cy.toFixed(1)}, ${(gx + gw * 1.45).toFixed(1)} ${(cy - halfW * 0.78).toFixed(1)} Z" fill="${theme.winFill}" stroke="${strokeCol}" stroke-width="0.7"/>`;
+      }
+      return svg;
+    }
+
+    function drawTopAircraft(ac, datumX, centerY, s, theme, opts = {}) {
+      const isGhost = !!opts.isGhost;
+      const ghostColor = opts.ghostColor || '#f59e0b';
+      const chainData = buildCabinChain(ac);
+      const L = ac.len * s;
+      const fusLPx = calcFusLen(ac) * s;
+      const halfW = (ac.fusW * s) / 2;
+      const halfSpan = (ac.span / 2) * s;
+      const famCol = FAMILY_COLORS[ac.family] || theme.accent;
+
+      const wingCenterPx = chainData.wingCenterFt * s;
+      let ox = datumX;
+      if (state.align === 'tail') ox = datumX - L;
+      else if (state.align === 'wing') ox = datumX - wingCenterPx;
+      const overallTailX = ox + L;
+      const fusTipX = ox + fusLPx;
+      const wingX = ox + wingCenterPx;
+
+      const fillCol = isGhost ? 'none' : theme.fuseFill;
+      const strokeCol = isGhost ? ghostColor : theme.fuseStroke;
+
+      let out = `<g class="ac-top ac-clickable" data-id="${ac.id}" ${isGhost ? `opacity="${state.ghostOpacity}"` : ''}>`;
+
+      // 1. Wings with Yehudi trailing-edge break & distinct wingtip geometry
+      const rootC = ac.wingRootChord * s;
+      const tipC = ac.wingTipChord * s;
+      const sweepAft = Math.tan((ac.wingSweep * Math.PI) / 180) * (halfSpan - halfW);
+      const wLeadX = wingX - rootC * 0.44;
+      const wTrailX = wLeadX + rootC;
+      const tLeadX = wLeadX + sweepAft;
+      const tTrailX = tLeadX + tipC;
+
+      const wingHalf = (dir) => {
+        const yRoot = centerY + dir * (halfW * 0.78);
+        const yKink = centerY + dir * (halfW + (halfSpan - halfW) * 0.30);
+        const xKinkTrail = wTrailX + (tTrailX - wTrailX) * (ac.isUnderwing ? 0.14 : 0.22);
+        const yTip = centerY + dir * halfSpan;
+        if (ac.wingtips === 'raked') {
+          const rStart = centerY + dir * (halfSpan * 0.86);
+          const rLead = wLeadX + sweepAft * 0.86;
+          return `<path d="M ${wLeadX.toFixed(1)} ${yRoot.toFixed(1)} L ${rLead.toFixed(1)} ${rStart.toFixed(1)} Q ${(tLeadX + 2).toFixed(1)} ${(yTip - dir * 2).toFixed(1)}, ${(tLeadX + tipC * 0.85).toFixed(1)} ${yTip.toFixed(1)} L ${(tTrailX + 2.2).toFixed(1)} ${yTip.toFixed(1)} L ${xKinkTrail.toFixed(1)} ${yKink.toFixed(1)} L ${wTrailX.toFixed(1)} ${yRoot.toFixed(1)} Z" fill="${fillCol}" stroke="${strokeCol}" stroke-width="${isGhost ? 1.5 : 1.15}" ${isGhost ? 'stroke-dasharray="5,3"' : ''}/>`;
+        }
+        return `<path d="M ${wLeadX.toFixed(1)} ${yRoot.toFixed(1)} L ${tLeadX.toFixed(1)} ${yTip.toFixed(1)} L ${(tTrailX + (ac.wingtips === 'blended' || ac.wingtips === 'sharklet' ? 1.5 : 0)).toFixed(1)} ${yTip.toFixed(1)} L ${xKinkTrail.toFixed(1)} ${yKink.toFixed(1)} L ${wTrailX.toFixed(1)} ${yRoot.toFixed(1)} Z" fill="${fillCol}" stroke="${strokeCol}" stroke-width="${isGhost ? 1.5 : 1.15}" ${isGhost ? 'stroke-dasharray="5,3"' : ''}/>`;
+      };
+      out += wingHalf(-1) + wingHalf(1);
+
+      // 2. Sculpted Engine Nacelles & Pylons in Top-Down View
+      const nacW = ac.nacOD * s;
+      const nacL = nacW * (ac.nacOD >= 7.0 ? 1.95 : 2.25);
+      const nacStroke = isGhost ? ghostColor : (ac.nacOD >= 7.0 && !ac.isUnderwing ? '#f59e0b' : strokeCol);
+      const drawTopNac = (nx, nyCenter) => {
+        const y0 = nyCenter - nacW / 2;
+        return `<path d="M ${nx.toFixed(1)} ${(y0 + nacW * 0.16).toFixed(1)} Q ${(nx + nacL * 0.08).toFixed(1)} ${y0.toFixed(1)}, ${(nx + nacL * 0.38).toFixed(1)} ${y0.toFixed(1)} C ${(nx + nacL * 0.72).toFixed(1)} ${y0.toFixed(1)}, ${(nx + nacL * 0.90).toFixed(1)} ${(y0 + nacW * 0.10).toFixed(1)}, ${(nx + nacL).toFixed(1)} ${(y0 + nacW * 0.15).toFixed(1)} L ${(nx + nacL).toFixed(1)} ${(y0 + nacW * 0.85).toFixed(1)} C ${(nx + nacL * 0.90).toFixed(1)} ${(y0 + nacW * 0.90).toFixed(1)}, ${(nx + nacL * 0.72).toFixed(1)} ${(y0 + nacW).toFixed(1)}, ${(nx + nacL * 0.38).toFixed(1)} ${(y0 + nacW).toFixed(1)} Q ${(nx + nacL * 0.08).toFixed(1)} ${(y0 + nacW).toFixed(1)}, ${nx.toFixed(1)} ${(y0 + nacW * 0.84).toFixed(1)} Z" fill="${fillCol}" stroke="${nacStroke}" stroke-width="1.2"/>`;
+      };
+      if (!ac.isUnderwing) {
+        const nx = ox + ac.nacX * s;
+        const nyOff = halfW + 1.15 * s;
+        if (!isGhost) {
+          const pL1 = nx + nacL * 0.20, pT1 = nx + nacL * 0.72;
+          const pL2 = nx + nacL * 0.30, pT2 = nx + nacL * 0.80;
+          out += `<polygon points="${pL1.toFixed(1)},${centerY.toFixed(1)} ${pL2.toFixed(1)},${(centerY - nyOff).toFixed(1)} ${pT2.toFixed(1)},${(centerY - nyOff).toFixed(1)} ${pT1.toFixed(1)},${centerY.toFixed(1)}" fill="${theme.wingFill}" stroke="${strokeCol}" stroke-width="0.8"/>`;
+          out += `<polygon points="${pL1.toFixed(1)},${centerY.toFixed(1)} ${pL2.toFixed(1)},${(centerY + nyOff).toFixed(1)} ${pT2.toFixed(1)},${(centerY + nyOff).toFixed(1)} ${pT1.toFixed(1)},${centerY.toFixed(1)}" fill="${theme.wingFill}" stroke="${strokeCol}" stroke-width="0.8"/>`;
+        }
+        out += drawTopNac(nx, centerY - nyOff - nacW / 2);
+        out += drawTopNac(nx, centerY + nyOff + nacW / 2);
+      } else if (ac.engCount === 4) {
+        const nxIn = ox + ac.nacX * s;
+        const nxOut = nxIn + 3.2 * s;
+        const nyIn = halfSpan * 0.34;
+        const nyOut = halfSpan * 0.58;
+        out += drawTopNac(nxIn, centerY - nyIn);
+        out += drawTopNac(nxIn, centerY + nyIn);
+        out += drawTopNac(nxOut, centerY - nyOut);
+        out += drawTopNac(nxOut, centerY + nyOut);
+      } else {
+        const nx = ox + ac.nacX * s;
+        const nyOff = halfSpan * 0.30;
+        out += drawTopNac(nx, centerY - nyOff);
+        out += drawTopNac(nx, centerY + nyOff);
+      }
+
+      // 3. Individualized Top-Down Fuselage & Nose (ending at fusTipX)
+      out += buildTopFuselageAndNose(ac, ox, centerY, s, theme, isGhost, strokeCol, fillCol);
+
+      // 4. Swept Horizontal Tailplane overhanging cleanly to overallTailX (ac.len)
+      const halfHSpan = (ac.hStabSpan / 2) * s;
+      const hRootC = (ac.finTip * 1.15) * s;
+      const hTipC = hRootC * 0.50;
+      const hSweep = halfHSpan * 0.54;
+      const hTipTrailX = overallTailX;
+      const hTipLeadX = hTipTrailX - hTipC;
+      const hRootLeadX = hTipLeadX - hSweep;
+      const hRootTrailX = hRootLeadX + hRootC;
+      out += `<path d="M ${hRootLeadX.toFixed(1)} ${(centerY - 1.2).toFixed(1)} L ${hTipLeadX.toFixed(1)} ${(centerY - halfHSpan).toFixed(1)} L ${hTipTrailX.toFixed(1)} ${(centerY - halfHSpan).toFixed(1)} L ${hRootTrailX.toFixed(1)} ${(centerY - 1.2).toFixed(1)} Z" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.1" ${isGhost ? 'stroke-dasharray="4,2"' : ''}/>`;
+      out += `<path d="M ${hRootLeadX.toFixed(1)} ${(centerY + 1.2).toFixed(1)} L ${hTipLeadX.toFixed(1)} ${(centerY + halfHSpan).toFixed(1)} L ${hTipTrailX.toFixed(1)} ${(centerY + halfHSpan).toFixed(1)} L ${hRootTrailX.toFixed(1)} ${(centerY + 1.2).toFixed(1)} Z" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.1" ${isGhost ? 'stroke-dasharray="4,2"' : ''}/>`;
+      out += `<line x1="${(Math.min(fusTipX - ac.finRoot * s, hRootLeadX - 2 * s)).toFixed(1)}" y1="${centerY.toFixed(1)}" x2="${(Math.max(fusTipX, hRootTrailX)).toFixed(1)}" y2="${centerY.toFixed(1)}" stroke="${isGhost ? ghostColor : (theme.livery ? theme.tailColor : famCol)}" stroke-width="2.4"/>`;
+
+      out += `</g>`;
+      return { svg: out, halfSpan };
+    }
+
+    // =========================================================================
+    // 9. VIEWPORT RENDERER
+    // =========================================================================
+    function renderStage() {
+      const theme = THEMES[state.theme];
+      const stage = document.getElementById('svgStage');
+      const subCtrl = document.getElementById('subControls');
+      const presetBar = document.getElementById('presetBar');
+      const deltaGrid = document.getElementById('deltaGrid');
+      const list = getActiveFleet();
+
+      subCtrl.style.display = 'none';
+      presetBar.style.display = 'none';
+      deltaGrid.style.display = 'none';
+
+      if (state.view === 'side') {
+        const activeP = QUICK_PRESETS.find(p => p.id === state.activePreset);
+        document.getElementById('stageTitle').textContent = activeP ? `Side Profile — ${activeP.label}` : 'Side Profile';
+        document.getElementById('stageCount').textContent = `${list.length} Aircraft`;
+        document.getElementById('stageSub').textContent = '1:1 scale • nose left';
+        const s = state.zoom;
+        const maxLenPx = Math.max(...list.map(a => a.len), 155) * s;
+        const svgW = Math.max(1260, Math.round(330 + maxLenPx + 125));
+        const topPad = 48;
+
+        let curY = topPad;
+        const rows = list.map(ac => {
+          const hPx = Math.max(162, Math.round(calcTotalH(ac) * s + 68));
+          const groundY = curY + hPx - 22;
+          const rowTop = curY;
+          curY += hPx;
+          return { ac, rowTop, hPx, groundY };
+        });
+        const svgH = curY + 26;
+        const datumX = state.align === 'nose' ? 315 : (state.align === 'wing' ? Math.round(315 + maxLenPx * 0.54) : Math.round(svgW - 85));
+
+        let svg = `<svg id="activeSvg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">`;
+        svg += `<rect width="${svgW}" height="${svgH}" fill="${theme.bg}"/>`;
+
+        for (let x = 290; x < svgW; x += 25 * s) {
+          svg += `<line x1="${x.toFixed(1)}" y1="28" x2="${x.toFixed(1)}" y2="${svgH}" stroke="${theme.grid}" stroke-width="1"/>`;
+        }
+        svg += `<g transform="translate(315, 14)">
+          <line x1="0" y1="6" x2="${(100 * s).toFixed(1)}" y2="6" stroke="${theme.accent}" stroke-width="2"/>
+          <line x1="0" y1="1" x2="0" y2="11" stroke="${theme.accent}" stroke-width="2"/>
+          <line x1="${(100 * s).toFixed(1)}" y1="1" x2="${(100 * s).toFixed(1)}" y2="11" stroke="${theme.accent}" stroke-width="2"/>
+          <text x="${(50 * s).toFixed(1)}" y="3" fill="${theme.muted}" font-size="10" text-anchor="middle" font-family="monospace">100 ft (30.5 m) — ${s.toFixed(2)} px/ft</text>
+        </g>`;
+        svg += `<line x1="${datumX}" y1="28" x2="${datumX}" y2="${svgH}" stroke="${theme.accent}" stroke-width="1" stroke-dasharray="4,4" opacity="0.55"/>`;
+
+        rows.forEach(({ ac, rowTop, hPx, groundY }) => {
+          const isSel = ac.id === state.selectedId;
+          const famCol = FAMILY_COLORS[ac.family];
+          if (isSel) {
+            svg += `<rect x="8" y="${(rowTop + 4).toFixed(1)}" width="${svgW - 16}" height="${(hPx - 8).toFixed(1)}" rx="8" fill="${theme.accent}" fill-opacity="0.07" stroke="${theme.accent}" stroke-width="1" stroke-opacity="0.45"/>`;
+          }
+          svg += `<g class="ac-clickable" data-id="${ac.id}" transform="translate(18, ${(groundY - 58).toFixed(1)})">
+            <rect x="0" y="-11" width="4" height="48" rx="2" fill="${famCol}"/>
+            <text x="12" y="2" fill="${theme.text}" font-size="12.5" font-weight="700">${ac.name} <tspan fill="${theme.muted}" font-size="10" font-weight="500">(${ac.eis})</tspan></text>
+            <text x="12" y="17" fill="${theme.muted}" font-size="10.5" font-family="monospace">${ac.len.toFixed(1)}' L × ${ac.span.toFixed(1)}' S • H ${calcTotalH(ac).toFixed(1)}'</text>
+            <text x="12" y="31" fill="${theme.muted}" font-size="10" font-family="monospace">${calcPax(ac)} pax (${ac.layout}) • ${(ac.mtow/1000).toFixed(1)}k lb • ${ac.range.toLocaleString()} nm</text>
+          </g>`;
+          svg += drawSideAircraft(ac, datumX, groundY, s, theme).svg;
+        });
+
+        svg += `</svg>`;
+        stage.innerHTML = svg;
+      }
+
+      else if (state.view === 'top') {
+        document.getElementById('stageTitle').textContent = 'Top-Down Planform';
+        document.getElementById('stageCount').textContent = `${list.length} Aircraft`;
+        document.getElementById('stageSub').textContent = '1:1 scale • nose left';
+        const s = Math.max(3.4, state.zoom * 0.58);
+        const maxLenPx = Math.max(...list.map(a => a.len), 155) * s;
+        const svgW = Math.max(1180, Math.round(320 + maxLenPx + 120));
+        const datumX = state.align === 'nose' ? 305 : (state.align === 'wing' ? Math.round(305 + maxLenPx * 0.54) : Math.round(svgW - 90));
+
+        let curY = 44;
+        const rows = list.map(ac => {
+          const halfH = Math.max(54, (ac.span * s) / 2 + 22);
+          const cy = curY + halfH;
+          curY += halfH * 2 + 12;
+          return { ac, cy, halfH };
+        });
+        const svgH = curY + 24;
+
+        let svg = `<svg id="activeSvg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">`;
+        svg += `<rect width="${svgW}" height="${svgH}" fill="${theme.bg}"/>`;
+        svg += `<line x1="${datumX}" y1="24" x2="${datumX}" y2="${svgH}" stroke="${theme.accent}" stroke-width="1" stroke-dasharray="4,4" opacity="0.55"/>`;
+
+        rows.forEach(({ ac, cy, halfH }) => {
+          const famCol = FAMILY_COLORS[ac.family];
+          if (ac.id === state.selectedId) {
+            svg += `<rect x="8" y="${(cy - halfH + 4).toFixed(1)}" width="${svgW - 16}" height="${(halfH * 2 - 8).toFixed(1)}" rx="8" fill="${theme.accent}" fill-opacity="0.07" stroke="${theme.accent}" stroke-width="1" stroke-opacity="0.45"/>`;
+          }
+          svg += `<g class="ac-clickable" data-id="${ac.id}" transform="translate(18, ${(cy - 14).toFixed(1)})">
+            <rect x="0" y="-10" width="4" height="36" rx="2" fill="${famCol}"/>
+            <text x="12" y="2" fill="${theme.text}" font-size="12" font-weight="700">${ac.name}</text>
+            <text x="12" y="16" fill="${theme.muted}" font-size="10.5" font-family="monospace">${ac.len.toFixed(1)}' L × ${ac.span.toFixed(1)}' S</text>
+            <text x="12" y="29" fill="${theme.muted}" font-size="10" font-family="monospace">Wing ${ac.wArea} ft²</text>
+          </g>`;
+          const res = drawTopAircraft(ac, datumX, cy, s, theme);
+          svg += res.svg;
+          const bx = svgW - 56;
+          svg += `<line x1="${bx}" y1="${(cy - res.halfSpan).toFixed(1)}" x2="${bx}" y2="${(cy + res.halfSpan).toFixed(1)}" stroke="${theme.muted}" stroke-width="1" opacity="0.5"/>`;
+          svg += `<text x="${bx + 6}" y="${(cy + 3).toFixed(1)}" fill="${theme.muted}" font-size="10" font-family="monospace">${ac.span.toFixed(1)}'</text>`;
+        });
+
+        svg += `</svg>`;
+        stage.innerHTML = svg;
+      }
+
+      else if (state.view === 'ghost') {
+        document.getElementById('stageTitle').textContent = 'Ghost Overlay';
+        document.getElementById('stageCount').textContent = '1:1';
+        document.getElementById('stageSub').textContent = 'Direct comparison';
+        subCtrl.style.display = 'flex';
+        presetBar.style.display = 'flex';
+        deltaGrid.style.display = 'grid';
+
+        const acA = getById(state.ghostA);
+        const acB = getById(state.ghostB);
+        const optsHtml = (selId) => FLEET.map(a => `<option value="${a.id}" ${a.id === selId ? 'selected' : ''}>${a.name}</option>`).join('');
+
+        subCtrl.innerHTML = `
+          <label style="font-size:11px;color:var(--accent);font-weight:700;">Primary (Solid):</label>
+          <select id="ghostASel">${optsHtml(state.ghostA)}</select>
+          <label style="font-size:11px;color:#f59e0b;font-weight:700;">Ghost (Dashed):</label>
+          <select id="ghostBSel">${optsHtml(state.ghostB)}</select>
+          <label style="font-size:11px;color:var(--text-muted);">Opacity:</label>
+          <input id="ghostOpRange" type="range" min="0.2" max="1" step="0.05" value="${state.ghostOpacity}" style="width:85px;"/>
+          <div class="control-pill">
+            <button id="ghostSideBtn" class="${state.ghostMode === 'side' ? 'active' : ''}">Side</button>
+            <button id="ghostTopBtn" class="${state.ghostMode === 'top' ? 'active' : ''}">Top-Down</button>
+          </div>
+        `;
+        presetBar.innerHTML = GHOST_PRESETS.map((p, i) => `<button class="preset-chip" data-preset="${i}">${p.label}</button>`).join('');
+
+        document.getElementById('ghostASel').onchange = (e) => { state.ghostA = e.target.value; state.selectedId = e.target.value; renderStage(); renderAnalytics(); };
+        document.getElementById('ghostBSel').onchange = (e) => { state.ghostB = e.target.value; renderStage(); };
+        document.getElementById('ghostOpRange').oninput = (e) => { state.ghostOpacity = parseFloat(e.target.value); renderStage(); };
+        document.getElementById('ghostSideBtn').onclick = () => { state.ghostMode = 'side'; renderStage(); };
+        document.getElementById('ghostTopBtn').onclick = () => { state.ghostMode = 'top'; renderStage(); };
+        presetBar.querySelectorAll('.preset-chip').forEach(btn => {
+          btn.onclick = () => {
+            const p = GHOST_PRESETS[parseInt(btn.dataset.preset, 10)];
+            state.ghostA = p.a; state.ghostB = p.b; state.selectedId = p.a;
+            renderStage(); renderAnalytics();
+          };
+        });
+
+        const svgW = 1140;
+        const svgH = state.ghostMode === 'side' ? 350 : 520;
+        const s = state.ghostMode === 'side' ? Math.min(state.zoom, 6.4) : 4.2;
+        const datumX = state.align === 'nose' ? 95 : (state.align === 'wing' ? 570 : 1045);
+
+        let svg = `<svg id="activeSvg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">`;
+        svg += `<rect width="${svgW}" height="${svgH}" fill="${theme.bg}"/>`;
+        svg += `<line x1="${datumX}" y1="20" x2="${datumX}" y2="${svgH - 14}" stroke="${theme.accent}" stroke-width="1" stroke-dasharray="4,4" opacity="0.55"/>`;
+        if (state.ghostMode === 'side') {
+          svg += drawSideAircraft(acA, datumX, 300, s, theme, { isGhost: false }).svg;
+          svg += drawSideAircraft(acB, datumX, 300, s, theme, { isGhost: true, ghostColor: '#f59e0b' }).svg;
+        } else {
+          svg += drawTopAircraft(acA, datumX, svgH / 2, s, theme, { isGhost: false }).svg;
+          svg += drawTopAircraft(acB, datumX, svgH / 2, s, theme, { isGhost: true, ghostColor: '#f59e0b' }).svg;
+        }
+        svg += `</svg>`;
+        stage.innerHTML = svg;
+
+        const fmtD = (v, unit, dec = 1) => `${v >= 0 ? '+' : ''}${v.toFixed(dec)}${unit}`;
+        const cards = [
+          { lbl: 'Length Δ', val: fmtD(acA.len - acB.len, "'"), sub: `${acA.len}' vs ${acB.len}'` },
+          { lbl: 'Span Δ', val: fmtD(acA.span - acB.span, "'"), sub: `${acA.span}' vs ${acB.span}'` },
+          { lbl: 'Fuselage H Δ', val: fmtD(acA.fusH - acB.fusH, "'", 2), sub: `${acA.fusH.toFixed(2)}' vs ${acB.fusH.toFixed(2)}'` },
+          { lbl: 'OEW Δ', val: fmtD((acA.oew - acB.oew) / 1000, 'k lb'), sub: `${(acA.oew/1000).toFixed(1)}k vs ${(acB.oew/1000).toFixed(1)}k` },
+          { lbl: 'MTOW Δ', val: fmtD((acA.mtow - acB.mtow) / 1000, 'k lb'), sub: `${(acA.mtow/1000).toFixed(1)}k vs ${(acB.mtow/1000).toFixed(1)}k` },
+          { lbl: 'Range Δ', val: fmtD(acA.range - acB.range, ' nm', 0), sub: `${acA.range} vs ${acB.range} nm` },
+          { lbl: 'Capacity Δ', val: fmtD(calcPax(acA) - calcPax(acB), ' pax', 0), sub: `${calcPax(acA)} vs ${calcPax(acB)} @ ${state.seatPitch}"` }
+        ];
+        deltaGrid.innerHTML = cards.map(c => `<div class="delta-card"><div class="d-lbl">${c.lbl}</div><div class="d-val">${c.val}</div><div class="d-sub">${c.sub}</div></div>`).join('');
+      }
+
+      else if (state.view === 'cabin') {
+        document.getElementById('stageTitle').textContent = 'Cabin Cross-Sections';
+        document.getElementById('stageCount').textContent = '1:1';
+        document.getElementById('stageSub').textContent = '1+1 / 1+2 / 2+2 / 2+3';
+        subCtrl.style.display = 'flex';
+
+        const acA = getById(state.cabinA);
+        const acB = getById(state.cabinB);
+        const optsHtml = (selId) => FLEET.map(a => `<option value="${a.id}" ${a.id === selId ? 'selected' : ''}>${a.name} (${a.cabW}" • ${a.layout})</option>`).join('');
+
+        subCtrl.innerHTML = `
+          <label style="font-size:11px;color:var(--accent);font-weight:700;">Left:</label>
+          <select id="cabASel">${optsHtml(state.cabinA)}</select>
+          <label style="font-size:11px;color:var(--accent-2);font-weight:700;">Right:</label>
+          <select id="cabBSel">${optsHtml(state.cabinB)}</select>
+        `;
+        document.getElementById('cabASel').onchange = (e) => { state.cabinA = e.target.value; state.selectedId = e.target.value; renderStage(); renderAnalytics(); };
+        document.getElementById('cabBSel').onchange = (e) => { state.cabinB = e.target.value; renderStage(); };
+
+        const svgW = 900, svgH = 380, pxPerIn = 1.95;
+        const drawBarrel = (ac, cx, cy) => {
+          const layout = ac.layout;
+          const cabW = ac.cabW * pxPerIn;
+          const outRx = (ac.fusW * 12 * pxPerIn) / 2;
+          const outRy = (ac.fusH * 12 * pxPerIn) / 2;
+          const vr = getVerticalRatios(ac);
+          const floorY = (cy - outRy) + (outRy * 2 * vr.floorRatio);
+          const famCol = FAMILY_COLORS[ac.family];
+
+          let b = `<g class="ac-clickable" data-id="${ac.id}">`;
+          b += `<ellipse cx="${cx}" cy="${cy}" rx="${outRx.toFixed(1)}" ry="${outRy.toFixed(1)}" fill="${theme.fuseFill}" stroke="${theme.fuseStroke}" stroke-width="2"/>`;
+          b += `<ellipse cx="${cx}" cy="${cy}" rx="${(cabW / 2).toFixed(1)}" ry="${(outRy - 10).toFixed(1)}" fill="${theme.bg}" stroke="${famCol}" stroke-width="1.2" stroke-dasharray="3,2"/>`;
+          b += `<line x1="${(cx - outRx + 14).toFixed(1)}" y1="${floorY.toFixed(1)}" x2="${(cx + outRx - 14).toFixed(1)}" y2="${floorY.toFixed(1)}" stroke="${theme.fuseStroke}" stroke-width="2.5"/>`;
+
+          const [leftN, rightN] = layout.split('+').map(Number);
+          const totalSeats = leftN + rightN;
+          const seatWIn = layout === '1+1' ? 23 : (ac.cabW >= 108 ? 18.5 : (ac.cabW >= 98 ? 17.8 : 17.2));
+          const seatW = seatWIn * pxPerIn;
+          const aisleW = Math.max(15, ac.cabW - totalSeats * seatWIn - 8) * pxPerIn;
+          let sx = cx - (totalSeats * seatW + aisleW) / 2;
+          const seatH = 38;
+
+          for (let i = 0; i < leftN; i++) {
+            b += `<rect x="${(sx + 1).toFixed(1)}" y="${(floorY - seatH).toFixed(1)}" width="${(seatW - 2).toFixed(1)}" height="${seatH}" rx="4" fill="${famCol}" fill-opacity="0.32" stroke="${famCol}" stroke-width="1.3"/>`;
+            sx += seatW;
+          }
+          sx += aisleW;
+          for (let i = 0; i < rightN; i++) {
+            b += `<rect x="${(sx + 1).toFixed(1)}" y="${(floorY - seatH).toFixed(1)}" width="${(seatW - 2).toFixed(1)}" height="${seatH}" rx="4" fill="${famCol}" fill-opacity="0.32" stroke="${famCol}" stroke-width="1.3"/>`;
+            sx += seatW;
+          }
+
+          b += `<text x="${cx}" y="28" fill="${theme.text}" font-size="13.5" font-weight="700" text-anchor="middle">${ac.name}</text>`;
+          b += `<text x="${cx}" y="46" fill="${theme.muted}" font-size="11" font-family="monospace" text-anchor="middle">${ac.cabW}" W × ${ac.cabH.toFixed(1)}" H • ${layout} (${calcPax(ac)} pax)</text>`;
+          b += `<text x="${cx}" y="${svgH - 16}" fill="${theme.muted}" font-size="10.5" font-family="monospace" text-anchor="middle">Ext ${ac.fusW.toFixed(2)}' W × ${ac.fusH.toFixed(2)}' H</text>`;
+          b += `</g>`;
+          return b;
+        };
+
+        stage.innerHTML = `<svg id="activeSvg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">
+          <rect width="${svgW}" height="${svgH}" fill="${theme.bg}"/>
+          ${drawBarrel(acA, 235, 200)}
+          ${drawBarrel(acB, 665, 200)}
+        </svg>`;
+      }
+
+      // Wire Click-to-Inspect & Hover HUD Tooltip
+      stage.querySelectorAll('.ac-clickable').forEach(el => {
+        el.onclick = () => {
+          state.selectedId = el.dataset.id;
+          state.analyticsTab = 'dossier';
+          updateAnalyticsTabButtons();
+          renderStage();
+          renderAnalytics();
+        };
+      });
+
+      const hud = document.getElementById('hudTooltip');
+      stage.querySelectorAll('.bay-hover').forEach(el => {
+        el.addEventListener('mouseenter', (e) => {
+          hud.innerHTML = `
+            <div class="hud-title">${el.dataset.ac} — ${el.dataset.bay}</div>
+            <div>Station: <strong>${el.dataset.sta} ft</strong></div>
+            <div>Clearance: L ${el.dataset.lp} / R ${el.dataset.rp}</div>
+          `;
+          hud.style.display = 'block';
+          moveHud(e);
+        });
+        el.addEventListener('mousemove', moveHud);
+        el.addEventListener('mouseleave', () => { hud.style.display = 'none'; });
+      });
+    }
+
+    function moveHud(e) {
+      const hud = document.getElementById('hudTooltip');
+      hud.style.left = Math.min(window.innerWidth - 280, e.clientX + 14) + 'px';
+      hud.style.top = Math.min(window.innerHeight - 125, e.clientY + 14) + 'px';
+    }
+
+    // =========================================================================
+    // 10. SIDEBAR & DOCKED ANALYTICS RENDERERS
+    // =========================================================================
+    function renderSidebar() {
+      const pGrid = document.getElementById('presetGrid');
+      pGrid.innerHTML = QUICK_PRESETS.map(p =>
+        `<button class="preset-chip ${state.activePreset === p.id ? 'active' : ''}" data-preset="${p.id}">${p.label}</button>`
+      ).join('');
+      pGrid.querySelectorAll('.preset-chip').forEach(btn => {
+        btn.onclick = () => {
+          const p = QUICK_PRESETS.find(x => x.id === btn.dataset.preset);
+          state.activePreset = p.id;
+          state.activeIds = new Set(p.ids);
+          renderSidebar();
+          renderStage();
+          renderAnalytics();
+        };
+      });
+
+      const groups = [
+        { k: 'gulfstream', l: 'Gulfstream RJs' },
+        { k: 'falcon', l: 'Dassault Falcon RJs' },
+        { k: 'embraer', l: 'Embraer RJ' },
+        { k: 'vip', l: 'VIP Donor Baselines' },
+        { k: 'benchmark', l: 'Real-World Benchmarks' }
+      ];
+
+      const fList = document.getElementById('fleetList');
+      fList.innerHTML = groups.map(g => {
+        const items = FLEET.filter(a => a.family === g.k);
+        return `<div class="fleet-group-hdr">${g.l} (${items.length})</div>` + items.map(ac => `
+          <label class="fleet-item">
+            <input type="checkbox" data-acid="${ac.id}" ${state.activeIds.has(ac.id) ? 'checked' : ''} />
+            <span class="fleet-dot" style="background:${FAMILY_COLORS[ac.family]};"></span>
+            <span>${ac.name.replace('Gulfstream ', 'G ').replace('Dassault ', '').replace('Bombardier ', '').replace('Embraer ', '').replace('Airbus ', '')}</span>
+            <span class="fleet-len">${ac.len}'</span>
+          </label>
+        `).join('');
+      }).join('');
+
+      fList.querySelectorAll('input[data-acid]').forEach(inp => {
+        inp.onchange = () => {
+          state.activePreset = '';
+          if (inp.checked) state.activeIds.add(inp.dataset.acid);
+          else if (state.activeIds.size > 1) state.activeIds.delete(inp.dataset.acid);
+          else inp.checked = true;
+          renderSidebar();
+          renderStage();
+          renderAnalytics();
+        };
+      });
+    }
+
+    function updateAnalyticsTabButtons() {
+      document.querySelectorAll('#analyticsTabs button').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === state.analyticsTab);
+      });
+    }
+
+    function renderAnalytics() {
+      const body = document.getElementById('analyticsBody');
+      const right = document.getElementById('analyticsRight');
+      right.innerHTML = '';
+
+      if (state.analyticsTab === 'matrix') {
+        const list = [...getActiveFleet()].sort((a, b) => {
+          const val = (x) => {
+            if (state.sortKey === 'tw') return calcTW(x);
+            if (state.sortKey === 'wl') return calcWL(x);
+            if (state.sortKey === 'pax') return calcPax(x);
+            if (state.sortKey === 'ld') return calcLD(x);
+            if (state.sortKey === 'totalH') return calcTotalH(x);
+            return x[state.sortKey];
+          };
+          const va = val(a), vb = val(b);
+          if (typeof va === 'string') return state.sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+          return state.sortAsc ? va - vb : vb - va;
+        });
+
+        const cols = [
+          { k: 'name', l: 'Model' }, { k: 'eis', l: 'EIS' }, { k: 'len', l: 'Length' },
+          { k: 'span', l: 'Span' }, { k: 'totalH', l: 'Height' },
+          { k: 'pax', l: `Pax (${state.seatPitch}")` }, { k: 'oew', l: 'OEW' }, { k: 'mtow', l: 'MTOW' },
+          { k: 'wl', l: 'W/S' }, { k: 'tw', l: 'T/W' }, { k: 'range', l: 'Range' }
+        ];
+
+        body.innerHTML = `<div class="table-wrap"><table>
+          <thead><tr>${cols.map(c => `<th data-sort="${c.k}">${c.l} ${state.sortKey === c.k ? (state.sortAsc ? '▲' : '▼') : ''}</th>`).join('')}<th>LRC / HSC / Mmo</th></tr></thead>
+          <tbody>
+            ${list.map(ac => `<tr data-id="${ac.id}" class="${ac.id === state.selectedId ? 'selected-row' : ''}">
+              <td style="font-weight:700;"><span class="fam-tag fam-${ac.family}" style="margin-right:6px;">${ac.family.slice(0,3)}</span>${ac.name}</td>
+              <td class="mono">${ac.eis}</td>
+              <td class="mono">${ac.len.toFixed(1)}'</td>
+              <td class="mono">${ac.span.toFixed(1)}'</td>
+              <td class="mono">${calcTotalH(ac).toFixed(1)}'</td>
+              <td class="mono">${calcPax(ac)}</td>
+              <td class="mono">${(ac.oew/1000).toFixed(1)}k</td>
+              <td class="mono">${(ac.mtow/1000).toFixed(1)}k</td>
+              <td class="mono">${calcWL(ac).toFixed(1)}</td>
+              <td class="mono">${calcTW(ac).toFixed(3)}</td>
+              <td class="mono">${ac.range.toLocaleString()} nm</td>
+              <td class="mono">${fmtSpeeds(ac)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table></div>`;
+
+        body.querySelectorAll('th[data-sort]').forEach(th => {
+          th.onclick = () => {
+            const k = th.dataset.sort;
+            if (state.sortKey === k) state.sortAsc = !state.sortAsc;
+            else { state.sortKey = k; state.sortAsc = false; }
+            renderAnalytics();
+          };
+        });
+        body.querySelectorAll('tbody tr').forEach(tr => {
+          tr.onclick = () => {
+            state.selectedId = tr.dataset.id;
+            state.analyticsTab = 'dossier';
+            updateAnalyticsTabButtons();
+            renderStage();
+            renderAnalytics();
+          };
+        });
+      }
+
+      else if (state.analyticsTab === 'rankings') {
+        const metrics = [
+          { k: 'range', l: 'Range (nm)', fn: a => a.range, fmt: v => `${v.toLocaleString()} nm` },
+          { k: 'oew', l: 'OEW (lb)', fn: a => a.oew, fmt: v => `${v.toLocaleString()} lb` },
+          { k: 'mtow', l: 'MTOW (lb)', fn: a => a.mtow, fmt: v => `${v.toLocaleString()} lb` },
+          { k: 'wl', l: 'Wing Loading (lb/ft²)', fn: a => calcWL(a), fmt: v => `${v.toFixed(1)} lb/ft²` },
+          { k: 'tw', l: 'Thrust-to-Weight (T/W)', fn: a => calcTW(a), fmt: v => v.toFixed(3) },
+          { k: 'pax', l: `Capacity @ ${state.seatPitch}" Pitch`, fn: a => calcPax(a), fmt: v => `${v} pax` }
+        ];
+        right.innerHTML = `<select id="rankMetricSel">${metrics.map(m => `<option value="${m.k}" ${m.k === state.rankMetric ? 'selected' : ''}>${m.l}</option>`).join('')}</select>`;
+        document.getElementById('rankMetricSel').onchange = (e) => { state.rankMetric = e.target.value; renderAnalytics(); };
+
+        const m = metrics.find(x => x.k === state.rankMetric) || metrics[0];
+        const list = [...getActiveFleet()].sort((a, b) => m.fn(b) - m.fn(a));
+        const maxVal = Math.max(...list.map(m.fn), 1);
+
+        body.innerHTML = `<div class="rankings-wrap">${list.map(ac => {
+          const val = m.fn(ac);
+          return `<div class="rank-row" data-id="${ac.id}">
+            <div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${ac.name}</div>
+            <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:${(val/maxVal*100).toFixed(1)}%;background:${FAMILY_COLORS[ac.family]};"></div></div>
+            <div class="mono" style="text-align:right;font-size:11.5px;">${m.fmt(val)}</div>
+          </div>`;
+        }).join('')}</div>`;
+
+        body.querySelectorAll('.rank-row').forEach(r => {
+          r.onclick = () => {
+            state.selectedId = r.dataset.id;
+            state.analyticsTab = 'dossier';
+            updateAnalyticsTabButtons();
+            renderStage();
+            renderAnalytics();
+          };
+        });
+      }
+
+      else if (state.analyticsTab === 'dossier') {
+        const ac = getById(state.selectedId);
+        const ws = WIN_SPECS[ac.winStyle];
+        const nm = NOSE_META[ac.noseProfile];
+        right.innerHTML = `<select id="dossierSel">${FLEET.map(a => `<option value="${a.id}" ${a.id === ac.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select>`;
+        document.getElementById('dossierSel').onchange = (e) => { state.selectedId = e.target.value; renderStage(); renderAnalytics(); };
+
+        body.innerHTML = `<div class="dossier-grid">
+          <div class="dossier-box">
+            <h3>OEM Proportions &amp; Performance</h3>
+            <div class="kv-list">
+              <span class="kv-k">Model / EIS</span><span class="kv-v">${ac.name} (${ac.eis})</span>
+              <span class="kv-k">Overall / Fuselage L</span><span class="kv-v">${ac.len}' OA / ${calcFusLen(ac).toFixed(1)}' Fus</span>
+              <span class="kv-k">Wingspan / Area</span><span class="kv-v">${ac.span}' (${ac.wArea} ft²)</span>
+              <span class="kv-k">Ext Fuselage (H × W)</span><span class="kv-v">${ac.fusH.toFixed(2)}' × ${ac.fusW.toFixed(2)}' (L/D ${calcLD(ac).toFixed(1)})</span>
+              <span class="kv-k">Gear / Fin / Overall H</span><span class="kv-v">${ac.gearH}' / ${ac.finAboveCrown}' / ${calcTotalH(ac).toFixed(1)}'</span>
+              <span class="kv-k">MTOW / OEW</span><span class="kv-v">${ac.mtow.toLocaleString()} / ${ac.oew.toLocaleString()} lb</span>
+              <span class="kv-k">W/S • Static T/W</span><span class="kv-v">${calcWL(ac).toFixed(1)} lb/ft² • ${calcTW(ac).toFixed(3)}</span>
+              <span class="kv-k">Certified Engines</span><span class="kv-v">${ac.engines}</span>
+            </div>
+          </div>
+          <div class="dossier-box">
+            <h3>Cabin &amp; Airframe</h3>
+            <div class="kv-list">
+              <span class="kv-k">Cabin (W × H)</span><span class="kv-v">${ac.cabW}" × ${ac.cabH}" (${ac.layout})</span>
+              <span class="kv-k">Tail</span><span class="kv-v">${ac.tailType} (${ac.hStabSpan}' span)</span>
+              <span class="kv-k">Exits</span><span class="kv-v">${ac.exitsDesc}</span>
+              <span class="kv-k">Capacity / FAs</span><span class="kv-v">${calcPax(ac)} pax @ ${state.seatPitch}" • ${calcFAs(ac)} FAs</span>
+              <span class="kv-k">Range</span><span class="kv-v">${ac.range.toLocaleString()} nm</span>
+              <span class="kv-k">LRC / HSC / Mmo</span><span class="kv-v">${fmtSpeeds(ac)}</span>
+            </div>
+          </div>
+          <div class="dossier-box">
+            <h3>Notes</h3>
+            <p style="font-size:12px;line-height:1.55;">${ac.note}</p>
+          </div>
+        </div>`;
+      }
+    }
+
+    // =========================================================================
+    // 11. THEME APPLICATION, EXPORT SVG & DEFENSIVE INITIALIZATION
+    // =========================================================================
+    function applyTheme(key) {
+      const t = THEMES[key] || THEMES.aeroCadDark;
+      const r = document.documentElement.style;
+      r.setProperty('--bg', t.bg);
+      r.setProperty('--surface', t.surface);
+      r.setProperty('--surface-2', t.surface2);
+      r.setProperty('--border', t.border);
+      r.setProperty('--text', t.text);
+      r.setProperty('--text-muted', t.muted);
+      r.setProperty('--accent', t.accent);
+      r.setProperty('--accent-2', t.accent2);
+    }
+
+    function exportCurrentSvg() {
+      const svgEl = document.getElementById('activeSvg');
+      if (!svgEl) return;
+      const blob = new Blob([svgEl.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `aero-cad-v313-${state.view}-${state.theme}.svg`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function init() {
+      try {
+        applyTheme(state.theme);
+
+        document.getElementById('toggleSidebarBtn').onclick = () => {
+          document.getElementById('fleetSidebar').classList.toggle('collapsed');
+        };
+
+        document.getElementById('toggleDrawerBtn').onclick = (e) => {
+          state.drawerCollapsed = !state.drawerCollapsed;
+          document.getElementById('analyticsBody').classList.toggle('collapsed', state.drawerCollapsed);
+          e.target.textContent = state.drawerCollapsed ? '▸ Analytics' : '▾ Analytics';
+        };
+
+        document.querySelectorAll('#viewTabs button').forEach(btn => {
+          btn.onclick = () => {
+            state.view = btn.dataset.view;
+            document.querySelectorAll('#viewTabs button').forEach(b => b.classList.toggle('active', b === btn));
+            renderStage();
+          };
+        });
+
+        document.getElementById('themeSelect').onchange = (e) => {
+          state.theme = e.target.value;
+          applyTheme(state.theme);
+          renderStage();
+        };
+
+        document.querySelectorAll('#alignGroup button').forEach(btn => {
+          btn.onclick = () => {
+            state.align = btn.dataset.align;
+            document.querySelectorAll('#alignGroup button').forEach(b => b.classList.toggle('active', b === btn));
+            renderStage();
+          };
+        });
+
+        document.querySelectorAll('#pitchGroup button').forEach(btn => {
+          btn.onclick = () => {
+            state.seatPitch = parseInt(btn.dataset.pitch, 10);
+            document.querySelectorAll('#pitchGroup button').forEach(b => b.classList.toggle('active', b === btn));
+            renderStage();
+            renderAnalytics();
+          };
+        });
+
+        const zoomRange = document.getElementById('zoomRange');
+        const zoomVal = document.getElementById('zoomVal');
+        zoomRange.oninput = (e) => {
+          state.zoom = parseFloat(e.target.value);
+          zoomVal.textContent = `${state.zoom.toFixed(2)} px/ft`;
+          renderStage();
+        };
+
+        const layersBtn = document.getElementById('layersBtn');
+        const layersPop = document.getElementById('layersPopover');
+        layersBtn.onclick = (e) => { e.stopPropagation(); layersPop.classList.toggle('open'); };
+        document.addEventListener('click', (e) => {
+          if (!layersPop.contains(e.target) && e.target !== layersBtn) layersPop.classList.remove('open');
+        });
+        layersPop.querySelectorAll('input[data-layer]').forEach(inp => {
+          inp.onchange = () => {
+            state.layers[inp.dataset.layer] = inp.checked;
+            renderStage();
+          };
+        });
+
+        document.getElementById('exportSvgBtn').onclick = exportCurrentSvg;
+
+        document.querySelectorAll('#analyticsTabs button').forEach(btn => {
+          btn.onclick = () => {
+            state.analyticsTab = btn.dataset.tab;
+            updateAnalyticsTabButtons();
+            renderAnalytics();
+          };
+        });
+
+        renderSidebar();
+        renderStage();
+        renderAnalytics();
+      } catch (err) {
+        const banner = document.getElementById('errorBanner');
+        banner.style.display = 'block';
+        banner.textContent = 'Initialization Error: ' + (err && err.message ? err.message : String(err));
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+  </script>
+</body>
+</html>
