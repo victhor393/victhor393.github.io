@@ -430,7 +430,7 @@
         <span class="brand-badge">RJ COMP</span>
         <div>
           <h1>Regional Jet Comparator</h1>
-          <div class="subtitle">1:1 scale comparison of real-world benchmarks and fictional alternate-history regional jets (1983–2032)</div>
+          <div class="subtitle">1:1 scale comparison of 64 real-world benchmarks and fictional alternate-history regional jets (1983–2032)</div>
         </div>
       </div>
 
@@ -714,7 +714,7 @@
         nacX: 72.2, nacOD: 4.2, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 24, w: 18.0, lbl: '+18\' FWD' }, { x: 54, w: 11.7, lbl: '+11.7\' AFT' }],
         cabW: 83, cabH: 73, usableCab: 46.0, layout: '1+2', maxPax: 57, exitsDesc: 'L1/R1 + 1×III',
         mtow: 51000, oew: 29800, range: 1600, mach: 0.80, engines: '2× HTF7250G-C (8.1k)', engCount: 2, thrustEa: 8100,
-        note: 'IAI-built, Gulfstream-marketed 50-to-57 seat G280 stretch answering Embraer\'s ERJ-550 on the same Honeywell HTF7000 engine core. Bundled with G7000+ fleet deals (yoke/PlaneView280 cockpit, separate from Symmetry).'
+        note: '50-to-57 seat Gulfstream G280 stretch answering Embraer\'s ERJ-550 on the same Honeywell HTF7000 engine core. Bundled with G7000+ fleet deals (PlaneView280 cockpit).'
       },
       {
         id: 'G500', name: 'Gulfstream G500 (VIP)', family: 'vip', eis: 2018, isVip: true, isUnderwing: false, raisedFloor: false,
@@ -998,7 +998,75 @@
         note: 'Flat-floor FBW 1+2 ERJ-145 successor based on the Praetor 600 (ventral canoe deleted, leading-edge droops added) for 50–57 pax.'
       },
 
-      // --- REAL-WORLD BENCHMARKS (11) ---
+      // --- LEGACY & ADDITIONAL VIP DONOR BASELINES (5) ---
+      {
+        id: 'GIVSP', name: 'Gulfstream IV-SP (VIP)', family: 'vip', eis: 1992, isVip: true, isUnderwing: false, raisedFloor: false,
+        len: 88.3, tailOverhang: 7.5, span: 77.8, fusH: 7.90, fusW: 7.90, gearH: 3.9, finAboveCrown: 12.6,
+        noseProfile: 'gulf_g7', noseLen: 13.8, tailLen: 19.0, tailType: 't-tail', finRoot: 13.0, finTip: 6.4, finSweep: 39, hStabSpan: 28.0,
+        winStyle: 'gulf_oval', l1X: 16.8, startX: 24.4, pitch: 5.80, doorW: 2.40, chain: 'L1,' + repW(6),
+        wingCenter: 44.5, wingRootChord: 17.2, wingTipChord: 4.6, wingSweep: 27.7, wingtips: 'winglet', wArea: 950,
+        nacX: 62.2, nacOD: 4.5, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 87, cabH: 73, usableCab: 31.0, layout: '1+1', maxPax: 16, exitsDesc: 'L1 + Type IV',
+        mtow: 74600, oew: 35500, range: 4220, mach: 0.80, engines: '2× RR Tay 611-8 (13.85k)', engCount: 2, thrustEa: 13850,
+        note: 'Long-range large-cabin VIP donor for the Gulfstream IV-C, IV-SP-C, and IV-LC (G4500).'
+      },
+      {
+        id: 'G550', name: 'Gulfstream G550 (VIP)', family: 'vip', eis: 2003, isVip: true, isUnderwing: false, raisedFloor: false,
+        len: 96.4, tailOverhang: 8.2, span: 93.5, fusH: 7.90, fusW: 7.90, gearH: 4.1, finAboveCrown: 13.6,
+        noseProfile: 'gulf_g7', noseLen: 14.6, tailLen: 20.5, tailType: 't-tail', finRoot: 13.8, finTip: 6.7, finSweep: 39, hStabSpan: 30.0,
+        winStyle: 'gulf_oval', l1X: 17.6, startX: 23.8, pitch: 5.60, doorW: 2.45, chain: 'L1,' + repW(7),
+        wingCenter: 48.2, wingRootChord: 18.6, wingTipChord: 4.7, wingSweep: 30, wingtips: 'winglet', wArea: 1137,
+        nacX: 67.2, nacOD: 4.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 87, cabH: 73, usableCab: 43.9, layout: '1+1', maxPax: 19, exitsDesc: 'L1 + Type IV',
+        mtow: 91000, oew: 48300, range: 6750, mach: 0.85, engines: '2× RR BR710-C4-11 (15.4k)', engCount: 2, thrustEa: 15385,
+        note: 'Ultra-long-range VIP donor with PlaneView cockpit, supplying the baseline for the G5500 and G5700.'
+      },
+      {
+        id: 'G280', name: 'Gulfstream G280 (VIP)', family: 'vip', eis: 2012, isVip: true, isUnderwing: false, raisedFloor: false,
+        len: 66.8, tailOverhang: 5.5, span: 63.0, fusH: 7.60, fusW: 7.60, gearH: 3.4, finAboveCrown: 10.6,
+        noseProfile: 'gulf_g7', noseLen: 12.6, tailLen: 16.0, tailType: 't-tail', finRoot: 11.0, finTip: 5.5, finSweep: 38, hStabSpan: 23.5,
+        winStyle: 'gulf_oval', l1X: 15.2, startX: 20.4, pitch: 3.60, doorW: 2.40, chain: 'L1,' + repW(7),
+        wingCenter: 34.2, wingRootChord: 13.4, wingTipChord: 3.5, wingSweep: 27, wingtips: 'winglet', wArea: 495,
+        nacX: 46.2, nacOD: 4.2, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 83, cabH: 73, usableCab: 25.8, layout: '1+1', maxPax: 10, exitsDesc: 'L1 + Type IV',
+        mtow: 39600, oew: 24150, range: 3600, mach: 0.80, engines: '2× HTF7250G (7.62k)', engCount: 2, thrustEa: 7624,
+        note: 'Super-midsize Gulfstream VIP donor (manufactured under contract by IAI) serving as the baseline for the G2800.'
+      },
+      {
+        id: 'F900EX', name: 'Dassault Falcon 900EX (VIP)', family: 'vip', eis: 1996, isVip: true, isUnderwing: false, raisedFloor: false,
+        len: 66.3, tailOverhang: 4.5, span: 63.4, fusH: 8.20, fusW: 8.20, gearH: 3.6, finAboveCrown: 13.5,
+        noseProfile: 'falcon_8x', noseLen: 13.4, tailLen: 17.5, tailType: 'trijet-cruciform', finRoot: 13.6, finTip: 6.2, finSweep: 38, hStabSpan: 27.5,
+        winStyle: 'falcon_8x', l1X: 16.0, startX: 20.0, pitch: 2.38, doorW: 2.40, chain: 'L1,' + repW(10),
+        wingCenter: 34.2, wingRootChord: 15.2, wingTipChord: 3.8, wingSweep: 29, wingtips: 'winglet', wArea: 527,
+        nacX: 46.8, nacOD: 3.8, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 92, cabH: 74, usableCab: 33.2, layout: '1+1', maxPax: 14, exitsDesc: 'L1 + Type IV',
+        mtow: 48300, oew: 24500, range: 4500, mach: 0.80, engines: '3× TFE731-60 (5.0k)', engCount: 3, thrustEa: 5000,
+        note: 'Large-cabin trijet VIP donor for the stretched Falcon 9000.'
+      },
+      {
+        id: 'F2000EX', name: 'Dassault Falcon 2000EX (VIP)', family: 'vip', eis: 2003, isVip: true, isUnderwing: false, raisedFloor: false,
+        len: 66.3, tailOverhang: 4.3, span: 63.4, fusH: 8.20, fusW: 8.20, gearH: 3.6, finAboveCrown: 12.8,
+        noseProfile: 'falcon_8x', noseLen: 13.4, tailLen: 17.0, tailType: 'cruciform', finRoot: 13.0, finTip: 6.0, finSweep: 38, hStabSpan: 27.5,
+        winStyle: 'falcon_8x', l1X: 16.0, startX: 20.0, pitch: 2.38, doorW: 2.40, chain: 'L1,' + repW(10),
+        wingCenter: 34.2, wingRootChord: 15.2, wingTipChord: 3.8, wingSweep: 29, wingtips: 'winglet', wArea: 527,
+        nacX: 46.8, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 92, cabH: 74, usableCab: 26.2, layout: '1+1', maxPax: 10, exitsDesc: 'L1 + Type IV',
+        mtow: 41300, oew: 23700, range: 3800, mach: 0.80, engines: '2× PW308C (7.0k)', engCount: 2, thrustEa: 7000,
+        note: 'Twin-engine VIP donor derived from the Falcon 900, serving as the baseline for the Falcon 4000.'
+      },
+
+      // --- REAL-WORLD & PROPOSED BENCHMARKS (29) ---
+      {
+        id: 'D328J', name: 'Dornier 328JET', family: 'benchmark', eis: 1999, isVip: false, isUnderwing: true, isHighWing: true, raisedFloor: false,
+        len: 69.8, tailOverhang: 5.5, span: 68.8, fusH: 7.90, fusW: 7.90, gearH: 2.9, finAboveCrown: 13.0,
+        noseProfile: 'erj145', noseLen: 11.2, tailLen: 16.5, tailType: 't-tail', finRoot: 11.5, finTip: 5.4, finSweep: 32, hStabSpan: 22.0,
+        winStyle: 'airliner_sm', l1X: 13.5, startX: 17.5, pitch: 2.50, doorW: 2.30, chain: 'L1,' + repW(6) + ',E,' + repW(5),
+        wingCenter: 34.0, wingRootChord: 9.8, wingTipChord: 4.2, wingSweep: 4.0, wingtips: 'none', wArea: 430,
+        nacX: 29.0, nacOD: 3.4, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 86, cabH: 74, usableCab: 33.9, layout: '1+2', maxPax: 32, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 34524, oew: 20767, range: 740, mach: 0.66, engines: '2× PW306B (6.05k)', engCount: 2, thrustEa: 6050,
+        note: 'High-wing 32-seat jet conversion of the Dornier 328 turboprop with short-field capability and high unit cost.'
+      },
       {
         id: 'BAE146', name: 'BAe 146-100 / Avro RJ70', family: 'benchmark', eis: 1983, isVip: false, isUnderwing: true, isHighWing: true, raisedFloor: false,
         len: 85.9, tailOverhang: 6.4, span: 86.4, fusH: 11.68, fusW: 11.68, gearH: 3.6, finAboveCrown: 13.0,
@@ -1011,6 +1079,28 @@
         note: 'High-wing four-engine STOL regional jet (London City legend) with a 135" 5-abreast cabin, T-tail, and rear clamshell airbrake. High 4-engine maintenance cost killed it against 2000s twins.'
       },
       {
+        id: 'BAE146_2', name: 'BAe 146-200 / Avro RJ85', family: 'benchmark', eis: 1987, isVip: false, isUnderwing: true, isHighWing: true, raisedFloor: false,
+        len: 93.7, tailOverhang: 6.4, span: 86.4, fusH: 11.68, fusW: 11.68, gearH: 3.6, finAboveCrown: 13.0,
+        noseProfile: 'e195_e2', noseLen: 14.0, tailLen: 19.5, tailType: 't-tail', finRoot: 14.2, finTip: 6.8, finSweep: 38, hStabSpan: 36.4,
+        winStyle: 'airliner_sm', l1X: 16.5, startX: 20.4, pitch: 2.15, doorW: 2.60, chain: 'L1,' + repW(21) + ',L2',
+        wingCenter: 44.5, wingRootChord: 15.0, wingTipChord: 4.5, wingSweep: 15.0, wingtips: 'none', wArea: 832,
+        nacX: 38.8, nacOD: 3.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 135, cabH: 79, usableCab: 58.4, layout: '2+3', maxPax: 112, exitsDesc: 'L1/R1 + L2/R2',
+        mtow: 93000, oew: 52640, range: 1570, mach: 0.73, engines: '4× ALF 502R-5 (6.97k)', engCount: 4, thrustEa: 6970,
+        note: 'Mid-length high-wing 5-abreast regional quadjet (85–112 pax) and the best-selling BAe 146/Avro RJ variant.'
+      },
+      {
+        id: 'BAE146_3', name: 'BAe 146-300 / Avro RJ100', family: 'benchmark', eis: 1988, isVip: false, isUnderwing: true, isHighWing: true, raisedFloor: false,
+        len: 101.7, tailOverhang: 6.4, span: 86.4, fusH: 11.68, fusW: 11.68, gearH: 3.6, finAboveCrown: 13.0,
+        noseProfile: 'e195_e2', noseLen: 14.0, tailLen: 19.5, tailType: 't-tail', finRoot: 14.2, finTip: 6.8, finSweep: 38, hStabSpan: 36.4,
+        winStyle: 'airliner_sm', l1X: 16.5, startX: 20.4, pitch: 2.15, doorW: 2.60, chain: 'L1,' + repW(25) + ',L2',
+        wingCenter: 48.5, wingRootChord: 15.0, wingTipChord: 4.5, wingSweep: 15.0, wingtips: 'none', wArea: 832,
+        nacX: 42.8, nacOD: 3.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 135, cabH: 79, usableCab: 66.2, layout: '2+3', maxPax: 128, exitsDesc: 'L1/R1 + L2/R2',
+        mtow: 97500, oew: 54700, range: 1520, mach: 0.73, engines: '4× ALF 502R-5 (6.97k)', engCount: 4, thrustEa: 6970,
+        note: 'Longest high-wing 5-abreast BAe 146/Avro RJ stretch (95–128 pax).'
+      },
+      {
         id: 'F70', name: 'Fokker 70', family: 'benchmark', eis: 1994, isVip: false, isUnderwing: false, raisedFloor: false,
         len: 101.4, tailOverhang: 7.4, span: 92.1, fusH: 10.83, fusW: 10.83, gearH: 3.9, finAboveCrown: 13.2,
         noseProfile: 'e195_e2', noseLen: 14.5, tailLen: 20.0, tailType: 't-tail', finRoot: 13.8, finTip: 6.6, finSweep: 39, hStabSpan: 32.9,
@@ -1020,6 +1110,28 @@
         cabW: 122, cabH: 79, usableCab: 52.0, layout: '2+3', maxPax: 80, exitsDesc: 'L1/R1 + 1×III',
         mtow: 83775, oew: 50000, range: 1840, mach: 0.77, engines: '2× RR Tay 620-15 (13.85k)', engCount: 2, thrustEa: 13850,
         note: 'Dutch 70-to-80 seat 2+3 regional airliner sharing the RR Tay core with the Gulfstream IV-C/G4500. Beloved by European operators for its wide cabin and reliability until Fokker\'s 1996 bankruptcy.'
+      },
+      {
+        id: 'F100', name: 'Fokker 100', family: 'benchmark', eis: 1988, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 116.6, tailOverhang: 7.4, span: 92.1, fusH: 10.83, fusW: 10.83, gearH: 4.0, finAboveCrown: 13.2,
+        noseProfile: 'e195_e2', noseLen: 14.5, tailLen: 20.0, tailType: 't-tail', finRoot: 13.8, finTip: 6.6, finSweep: 39, hStabSpan: 32.9,
+        winStyle: 'airliner_sm', l1X: 17.2, startX: 21.6, pitch: 2.30, doorW: 2.55, chain: 'L1,' + repW(14) + ',E,E,' + repW(12),
+        wingCenter: 58.6, wingRootChord: 16.5, wingTipChord: 4.4, wingSweep: 17.4, wingtips: 'none', wArea: 1006,
+        nacX: 89.2, nacOD: 4.6, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 122, cabH: 79, usableCab: 67.2, layout: '2+3', maxPax: 122, exitsDesc: 'L1/R1 + 2×III',
+        mtow: 101000, oew: 54100, range: 1710, mach: 0.77, engines: '2× RR Tay 650-15 (15.1k)', engCount: 2, thrustEa: 15100,
+        note: '100-to-122 seat 2+3 Dutch regional airliner pairing the RR Tay 650 with a roomy 122" cabin.'
+      },
+      {
+        id: 'CRJ100', name: 'Bombardier CRJ100', family: 'benchmark', eis: 1992, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 87.8, tailOverhang: 6.4, span: 69.6, fusH: 8.80, fusW: 8.80, gearH: 3.2, finAboveCrown: 8.7,
+        noseProfile: 'crj', noseLen: 11.6, tailLen: 18.0, tailType: 't-tail', finRoot: 10.6, finTip: 5.5, finSweep: 38, hStabSpan: 20.5,
+        winStyle: 'airliner_sm', l1X: 14.2, startX: 18.2, pitch: 2.80, doorW: 2.40, chain: 'L1,' + repW(10) + ',E,' + repW(5),
+        wingCenter: 44.6, wingRootChord: 13.5, wingTipChord: 3.8, wingSweep: 25, wingtips: 'winglet', wArea: 520,
+        nacX: 63.5, nacOD: 4.2, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 100, cabH: 74, usableCab: 35.5, layout: '2+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 53000, oew: 30200, range: 1650, mach: 0.78, engines: '2× CF34-3A1 (8.73k)', engCount: 2, thrustEa: 8729,
+        note: 'Original 50-seat Challenger-derived regional jet with CF34-3A1 engines; launched the modern RJ era.'
       },
       {
         id: 'CRJ200', name: 'Bombardier CRJ200', family: 'benchmark', eis: 1996, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1088,6 +1200,39 @@
         note: '76-to-90 seat regional benchmark with dual overwing Type III exits.'
       },
       {
+        id: 'CRJ1000', name: 'Bombardier CRJ1000', family: 'benchmark', eis: 2010, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 128.4, tailOverhang: 8.9, span: 85.9, fusH: 8.80, fusW: 8.80, gearH: 3.8, finAboveCrown: 12.6,
+        noseProfile: 'crj', noseLen: 12.0, tailLen: 19.5, tailType: 't-tail', finRoot: 13.0, finTip: 6.4, finSweep: 39, hStabSpan: 26.8,
+        winStyle: 'airliner_sm', l1X: 14.6, startX: 18.8, pitch: 2.60, doorW: 2.45, chain: 'L1,' + repW(18) + ',E,E,' + repW(11),
+        wingCenter: 66.8, wingRootChord: 15.8, wingTipChord: 4.2, wingSweep: 25, wingtips: 'winglet', wArea: 833,
+        nacX: 98.2, nacOD: 4.8, ventralCanoe: false, tailSkid: true, stretchPlugs: null,
+        cabW: 100, cabH: 74, usableCab: 67.0, layout: '2+2', maxPax: 104, exitsDesc: 'L1/R1 + 2×III',
+        mtow: 91800, oew: 51100, range: 1620, mach: 0.80, engines: '2× CF34-8C5A1 (14.5k)', engCount: 2, thrustEa: 14510,
+        note: 'Final and longest CRJ stretch (97–104 seats in 2+2), exceeding US 86,000 lb scope limits.'
+      },
+      {
+        id: 'C909', name: 'Comac C909 (ARJ21)', family: 'benchmark', eis: 2016, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 109.8, tailOverhang: 8.4, span: 89.5, fusH: 11.00, fusW: 10.97, gearH: 4.8, finAboveCrown: 11.9,
+        noseProfile: 'e195_e2', noseLen: 15.0, tailLen: 21.0, tailType: 't-tail', finRoot: 15.5, finTip: 6.8, finSweep: 38, hStabSpan: 34.0,
+        winStyle: 'airliner_sm', l1X: 17.5, startX: 21.6, pitch: 2.38, doorW: 2.65, chain: 'L1,' + repW(14) + ',E,E,' + repW(8),
+        wingCenter: 55.2, wingRootChord: 17.8, wingTipChord: 4.2, wingSweep: 25, wingtips: 'winglet', wArea: 860,
+        nacX: 79.8, nacOD: 5.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 124, cabH: 80, usableCab: 55.0, layout: '2+3', maxPax: 97, exitsDesc: 'L1/R1 + 2×III + Tailcone',
+        mtow: 95900, oew: 55000, range: 2000, mach: 0.78, engines: '2× CF34-10A (18.5k)', engCount: 2, thrustEa: 18500,
+        note: 'Chinese 78–97 seat regional jet using a DC-9/MD-80 derived 5-abreast fuselage with CF34-10A engines.'
+      },
+      {
+        id: 'E170', name: 'Embraer E170', family: 'benchmark', eis: 2004, isVip: false, isUnderwing: true, raisedFloor: false,
+        len: 98.1, tailOverhang: 1.2, span: 85.3, fusH: 11.00, fusW: 9.90, gearH: 6.2, finAboveCrown: 15.0,
+        noseProfile: 'e195_e2', noseLen: 15.6, tailLen: 22.0, tailType: 'conventional', finRoot: 16.0, finTip: 6.2, finSweep: 36, hStabSpan: 32.8,
+        winStyle: 'airliner_lg', l1X: 17.8, startX: 22.0, pitch: 2.48, doorW: 2.60, chain: 'L1,' + repW(8) + ',E,' + repW(12) + ',L2',
+        wingCenter: 42.5, wingRootChord: 17.2, wingTipChord: 4.0, wingSweep: 23.5, wingtips: 'winglet', wArea: 783,
+        nacX: 35.8, nacOD: 5.5, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 108, cabH: 79, usableCab: 49.2, layout: '2+2', maxPax: 78, exitsDesc: 'L1/R1 + 1×III + L2/R2',
+        mtow: 82012, oew: 46606, range: 2150, mach: 0.78, engines: '2× CF34-8E (14.2k)', engCount: 2, thrustEa: 14200,
+        note: 'First E-Jet (66–78 seats in 2+2); its wide double-bubble cabin undercut the G5700 in the mid-2000s.'
+      },
+      {
         id: 'E175', name: 'Embraer E175-E1 (SC)', family: 'benchmark', eis: 2005, isVip: false, isUnderwing: true, raisedFloor: false,
         len: 103.9, tailOverhang: 1.2, span: 94.0, fusH: 11.00, fusW: 9.90, gearH: 6.2, finAboveCrown: 15.5,
         noseProfile: 'e195_e2', noseLen: 15.6, tailLen: 22.0, tailType: 'conventional', finRoot: 16.0, finTip: 6.2, finSweep: 36, hStabSpan: 32.8,
@@ -1099,6 +1244,105 @@
         note: 'Undisputed US 76-seat scope-clause incumbent (Enhanced angled-winglet SC variant at 85,517 lb MTOW). Aging CF34 engines, but paid-off tooling and wide 108" double-bubble cabin.'
       },
       {
+        id: 'E175E2', name: 'Embraer E175-E2 (Paused)', family: 'benchmark', eis: 2028, isVip: false, isUnderwing: true, raisedFloor: false,
+        len: 106.5, tailOverhang: 1.2, span: 101.7, fusH: 11.00, fusW: 9.90, gearH: 6.7, finAboveCrown: 16.1,
+        noseProfile: 'e195_e2', noseLen: 15.8, tailLen: 22.5, tailType: 'conventional', finRoot: 16.2, finTip: 6.3, finSweep: 36, hStabSpan: 33.5,
+        winStyle: 'airliner_lg', l1X: 18.0, startX: 22.2, pitch: 2.48, doorW: 2.60, chain: 'L1,' + repW(10) + ',E,' + repW(13) + ',L2',
+        wingCenter: 46.2, wingRootChord: 17.5, wingTipChord: 3.8, wingSweep: 24.5, wingtips: 'raked', wArea: 860,
+        nacX: 39.2, nacOD: 6.3, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 108, cabH: 79, usableCab: 57.5, layout: '2+2', maxPax: 90, exitsDesc: 'L1/R1 + 1×III + L2/R2',
+        mtow: 98326, oew: 57761, range: 2010, mach: 0.80, engines: '2× PW1715G (15.0k)', engCount: 2, thrustEa: 15000,
+        note: 'GTF-powered E175 successor paused because its 98,326 lb MTOW exceeds the US 86,000 lb scope-clause cap.'
+      },
+      {
+        id: 'E190E1', name: 'Embraer E190-E1', family: 'benchmark', eis: 2005, isVip: false, isUnderwing: true, raisedFloor: false,
+        len: 118.9, tailOverhang: 1.2, span: 94.2, fusH: 11.00, fusW: 9.90, gearH: 6.4, finAboveCrown: 17.4,
+        noseProfile: 'e195_e2', noseLen: 16.0, tailLen: 24.0, tailType: 'conventional', finRoot: 17.2, finTip: 6.6, finSweep: 36, hStabSpan: 34.5,
+        winStyle: 'airliner_lg', l1X: 18.4, startX: 23.0, pitch: 2.38, doorW: 2.65, chain: 'L1,' + repW(12) + ',E,E,' + repW(15) + ',L2',
+        wingCenter: 52.5, wingRootChord: 18.8, wingTipChord: 4.0, wingSweep: 24, wingtips: 'winglet', wArea: 996,
+        nacX: 45.2, nacOD: 5.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 108, cabH: 79, usableCab: 69.0, layout: '2+2', maxPax: 114, exitsDesc: 'L1/R1 + 2×III + L2/R2',
+        mtow: 114199, oew: 61862, range: 2450, mach: 0.78, engines: '2× CF34-10E (18.5k)', engCount: 2, thrustEa: 18500,
+        note: 'First-generation 96–114 seat E-Jet powered by CF34-10E engines.'
+      },
+      {
+        id: 'E190E2', name: 'Embraer E190-E2', family: 'benchmark', eis: 2018, isVip: false, isUnderwing: true, raisedFloor: false,
+        len: 118.9, tailOverhang: 1.2, span: 110.6, fusH: 11.00, fusW: 9.90, gearH: 7.1, finAboveCrown: 17.6,
+        noseProfile: 'e195_e2', noseLen: 16.4, tailLen: 24.5, tailType: 'conventional', finRoot: 17.6, finTip: 6.8, finSweep: 36, hStabSpan: 35.0,
+        winStyle: 'airliner_lg', l1X: 18.8, startX: 23.4, pitch: 2.38, doorW: 2.65, chain: 'L1,' + repW(12) + ',E,E,' + repW(15) + ',L2',
+        wingCenter: 52.5, wingRootChord: 19.5, wingTipChord: 3.6, wingSweep: 26, wingtips: 'raked', wArea: 1109,
+        nacX: 45.0, nacOD: 7.25, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 108, cabH: 79, usableCab: 69.0, layout: '2+2', maxPax: 114, exitsDesc: 'L1/R1 + 2×III + L2/R2',
+        mtow: 124340, oew: 77380, range: 2850, mach: 0.80, engines: '2× PW1900G (22.0k)', engCount: 2, thrustEa: 22000,
+        note: 'GTF-powered 96–114 seat E-Jet E2; direct rival to the G7500 and Falcon 100X.'
+      },
+      {
+        id: 'E195E1', name: 'Embraer E195-E1', family: 'benchmark', eis: 2006, isVip: false, isUnderwing: true, raisedFloor: false,
+        len: 126.8, tailOverhang: 1.2, span: 94.2, fusH: 11.00, fusW: 9.90, gearH: 6.4, finAboveCrown: 17.4,
+        noseProfile: 'e195_e2', noseLen: 16.0, tailLen: 24.5, tailType: 'conventional', finRoot: 17.2, finTip: 6.6, finSweep: 36, hStabSpan: 34.5,
+        winStyle: 'airliner_lg', l1X: 18.4, startX: 23.0, pitch: 2.38, doorW: 2.65, chain: 'L1,' + repW(14) + ',E,E,' + repW(16) + ',L2',
+        wingCenter: 56.5, wingRootChord: 18.8, wingTipChord: 4.0, wingSweep: 24, wingtips: 'winglet', wArea: 996,
+        nacX: 49.0, nacOD: 5.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 108, cabH: 79, usableCab: 76.5, layout: '2+2', maxPax: 124, exitsDesc: 'L1/R1 + 2×III + L2/R2',
+        mtow: 115280, oew: 63868, range: 2300, mach: 0.78, engines: '2× CF34-10E (18.5k)', engCount: 2, thrustEa: 18500,
+        note: 'First-generation stretched E-Jet seating 108–124 passengers in 2+2.'
+      },
+      {
+        id: 'B736', name: 'Boeing 737-600', family: 'benchmark', eis: 1998, isVip: false, isUnderwing: true, raisedFloor: false,
+        len: 102.5, tailOverhang: 1.5, span: 112.6, fusH: 13.16, fusW: 12.33, gearH: 6.9, finAboveCrown: 21.1,
+        noseProfile: 'e195_e2', noseLen: 16.5, tailLen: 23.5, tailType: 'conventional', finRoot: 18.5, finTip: 6.8, finSweep: 35, hStabSpan: 47.1,
+        winStyle: 'airliner_lg', l1X: 19.2, startX: 23.8, pitch: 2.35, doorW: 2.80, chain: 'L1,' + repW(10) + ',E,' + repW(11) + ',L2',
+        wingCenter: 45.5, wingRootChord: 20.8, wingTipChord: 4.5, wingSweep: 25, wingtips: 'none', wArea: 1346,
+        nacX: 37.8, nacOD: 6.5, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 139, cabH: 84, usableCab: 57.5, layout: '3+3', maxPax: 132, exitsDesc: 'L1/R1 + 1×III + L2/R2',
+        mtow: 144500, oew: 80200, range: 3225, mach: 0.78, engines: '2× CFM56-7B22 (22.7k)', engCount: 2, thrustEa: 22700,
+        note: 'Shrunk 737 Next Generation (108–132 pax 3+3); heavy empty weight and operating cost limited orders to 69 aircraft.'
+      },
+      {
+        id: 'A318', name: 'Airbus A318', family: 'benchmark', eis: 2003, isVip: false, isUnderwing: true, raisedFloor: false,
+        len: 103.2, tailOverhang: 1.5, span: 111.9, fusH: 13.58, fusW: 12.96, gearH: 7.4, finAboveCrown: 20.2,
+        noseProfile: 'a220', noseLen: 16.5, tailLen: 23.5, tailType: 'conventional', finRoot: 19.2, finTip: 6.9, finSweep: 35, hStabSpan: 40.8,
+        winStyle: 'airliner_lg', l1X: 19.2, startX: 23.8, pitch: 2.35, doorW: 2.80, chain: 'L1,' + repW(10) + ',E,' + repW(11) + ',L2',
+        wingCenter: 45.8, wingRootChord: 20.8, wingTipChord: 4.5, wingSweep: 25, wingtips: 'none', wArea: 1320,
+        nacX: 38.0, nacOD: 6.6, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 146, cabH: 87, usableCab: 57.5, layout: '3+3', maxPax: 132, exitsDesc: 'L1/R1 + 1×III + L2/R2',
+        mtow: 150000, oew: 87080, range: 3100, mach: 0.78, engines: '2× CFM56-5B (23.8k)', engCount: 2, thrustEa: 23800,
+        note: 'Shrunk A320 (107–132 pax 3+3) with a tall vertical fin for directional stability; only 80 built due to poor seat-mile economics.'
+      },
+      {
+        id: 'B717_BGW', name: 'Boeing 717-200 (BGW)', family: 'benchmark', eis: 1999, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 124.0, tailOverhang: 10.2, span: 93.3, fusH: 11.50, fusW: 10.97, gearH: 5.4, finAboveCrown: 12.4,
+        noseProfile: 'e195_e2', noseLen: 15.8, tailLen: 22.0, tailType: 't-tail', finRoot: 16.5, finTip: 7.4, finSweep: 38, hStabSpan: 36.8,
+        winStyle: 'airliner_sm', l1X: 18.0, startX: 22.2, pitch: 2.38, doorW: 2.75, chain: 'L1,' + repW(16) + ',E,E,' + repW(10),
+        wingCenter: 62.5, wingRootChord: 19.8, wingTipChord: 4.5, wingSweep: 24.5, wingtips: 'none', wArea: 1001,
+        nacX: 90.0, nacOD: 5.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 124, cabH: 81, usableCab: 65.0, layout: '2+3', maxPax: 134, exitsDesc: 'L1/R1 + 2×III + Tailcone',
+        mtow: 110000, oew: 67500, range: 1430, mach: 0.77, engines: '2× RR BR715-A1-30 (18.5k)', engCount: 2, thrustEa: 18500,
+        note: 'Basic Gross Weight DC-9/MD-95 regional workhorse (106–134 pax 2+3) powered by Rolls-Royce BR715 engines, predecessor to the BR700/Pearl family.'
+      },
+      {
+        id: 'B717_HGW', name: 'Boeing 717-200 (HGW)', family: 'benchmark', eis: 2000, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 124.0, tailOverhang: 10.2, span: 93.3, fusH: 11.50, fusW: 10.97, gearH: 5.4, finAboveCrown: 12.4,
+        noseProfile: 'e195_e2', noseLen: 15.8, tailLen: 22.0, tailType: 't-tail', finRoot: 16.5, finTip: 7.4, finSweep: 38, hStabSpan: 36.8,
+        winStyle: 'airliner_sm', l1X: 18.0, startX: 22.2, pitch: 2.38, doorW: 2.75, chain: 'L1,' + repW(16) + ',E,E,' + repW(10),
+        wingCenter: 62.5, wingRootChord: 19.8, wingTipChord: 4.5, wingSweep: 24.5, wingtips: 'none', wArea: 1001,
+        nacX: 90.0, nacOD: 5.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 124, cabH: 81, usableCab: 65.0, layout: '2+3', maxPax: 134, exitsDesc: 'L1/R1 + 2×III + Tailcone',
+        mtow: 121000, oew: 69500, range: 2060, mach: 0.77, engines: '2× RR BR715-C1-30 (21.0k)', engCount: 2, thrustEa: 21000,
+        note: 'High Gross Weight 717-200 with 730-gal auxiliary lower-hold tanks and 21,000 lbf BR715-C1-30s for 2,060 nm range.'
+      },
+      {
+        id: 'B717_300X', name: 'Boeing 717-300X (Proposed)', family: 'benchmark', eis: 2006, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 138.3, tailOverhang: 10.2, span: 93.3, fusH: 11.50, fusW: 10.97, gearH: 5.6, finAboveCrown: 12.4,
+        noseProfile: 'e195_e2', noseLen: 15.8, tailLen: 22.0, tailType: 't-tail', finRoot: 16.5, finTip: 7.4, finSweep: 38, hStabSpan: 36.8,
+        winStyle: 'airliner_sm', l1X: 18.0, startX: 22.2, pitch: 2.38, doorW: 2.75, chain: 'L1,' + repW(19) + ',E,E,' + repW(12) + ',L2',
+        wingCenter: 70.4, wingRootChord: 19.8, wingTipChord: 4.5, wingSweep: 24.5, wingtips: 'none', wArea: 1001,
+        nacX: 104.2, nacOD: 5.9, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 30, w: 7.9, lbl: '+7.9\' FWD' }, { x: 82, w: 6.3, lbl: '+6.3\' AFT' }],
+        cabW: 124, cabH: 81, usableCab: 74.5, layout: '2+3', maxPax: 145, exitsDesc: 'L1/R1 + 2×III + Aft-L2 + Tailcone',
+        mtow: 128000, oew: 74000, range: 1610, mach: 0.77, engines: '2× RR BR715-C1-30 (21.0k)', engCount: 2, thrustEa: 21000,
+        note: 'Unbuilt +9-frame (+14.3\') stretch on the 1,001 ft² DC-9 wing with an asymmetric aft-left service/exit door; short-haul 130–145 seat workhorse limited by wing loading to 1,610 nm.'
+      },
+      {
         id: 'E195E2', name: 'Embraer E195-E2', family: 'benchmark', eis: 2019, isVip: false, isUnderwing: true, raisedFloor: false,
         len: 136.2, tailOverhang: 1.2, span: 115.2, fusH: 11.00, fusW: 9.90, gearH: 7.1, finAboveCrown: 17.7,
         noseProfile: 'e195_e2', noseLen: 16.4, tailLen: 25.5, tailType: 'conventional', finRoot: 17.6, finTip: 6.8, finSweep: 36, hStabSpan: 35.0,
@@ -1108,6 +1352,17 @@
         cabW: 108, cabH: 79, usableCab: 86.0, layout: '2+2', maxPax: 146, exitsDesc: 'L1/R1 + 2×III + L2/R2',
         mtow: 135600, oew: 78705, range: 3000, mach: 0.82, engines: '2× PW1923G (24.1k)', engCount: 2, thrustEa: 24100,
         note: 'Modern underwing GTF narrowbody benchmark with tall double-bubble airliner nose, long upswept tailcone, deep underfloor cargo hold, and 3,000 nm range.'
+      },
+      {
+        id: 'A220_100', name: 'Airbus A220-100', family: 'benchmark', eis: 2016, isVip: false, isUnderwing: true, raisedFloor: false,
+        len: 114.8, tailOverhang: 1.2, span: 115.1, fusH: 12.10, fusW: 11.50, gearH: 7.3, finAboveCrown: 18.3,
+        noseProfile: 'a220', noseLen: 17.0, tailLen: 25.0, tailType: 'conventional', finRoot: 18.2, finTip: 7.0, finSweep: 35, hStabSpan: 38.0,
+        winStyle: 'airliner_lg', l1X: 19.2, startX: 23.8, pitch: 2.38, doorW: 2.75, chain: 'L1,' + repW(11) + ',E,' + repW(14) + ',L2',
+        wingCenter: 50.8, wingRootChord: 20.5, wingTipChord: 4.5, wingSweep: 27, wingtips: 'sharklet', wArea: 1209,
+        nacX: 43.2, nacOD: 7.25, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
+        cabW: 129, cabH: 84, usableCab: 65.5, layout: '2+3', maxPax: 135, exitsDesc: 'L1/R1 + 1×III + L2/R2',
+        mtow: 139100, oew: 71000, range: 3600, mach: 0.82, engines: '2× PW1524G (23.3k)', engCount: 2, thrustEa: 23300,
+        note: 'Clean-sheet 108–135 seat 5-abreast benchmark with carbon wing and 3,600 nm range.'
       },
       {
         id: 'A220_300', name: 'Airbus A220-300', family: 'benchmark', eis: 2016, isVip: false, isUnderwing: true, raisedFloor: false,
@@ -1138,12 +1393,23 @@
       F10X:     [0.85, 0.90, 0.925], F100X:    [0.85, 0.90, 0.925],
       F130X:    [0.85, 0.90, 0.925], F130XER:  [0.78, 0.82, 0.85],
       P600:     [0.78, 0.82, 0.83],  ERJ550:   [0.78, 0.82, 0.83],
-      BAE146:   [0.68, 0.73, 0.73],  F70:      [0.73, 0.77, 0.77],
+      GIVSP:    [0.80, 0.85, 0.88],  G550:     [0.80, 0.85, 0.885],
+      G280:     [0.80, 0.84, 0.85],  F900EX:   [0.75, 0.84, 0.87],
+      F2000EX:  [0.80, 0.83, 0.862], D328J:    [0.62, 0.66, 0.66],
+      BAE146:   [0.68, 0.73, 0.73],  BAE146_2: [0.68, 0.73, 0.73],
+      BAE146_3: [0.68, 0.73, 0.73],  F70:      [0.73, 0.77, 0.77],
+      F100:     [0.73, 0.77, 0.77],  CRJ100:   [0.74, 0.81, 0.81],
       CRJ200:   [0.74, 0.81, 0.81],  ERJ135:   [0.74, 0.78, 0.78],
       ERJ140:   [0.74, 0.78, 0.78],  ERJ145XR: [0.74, 0.78, 0.80],
       CRJ700:   [0.78, 0.82, 0.825], CRJ900:   [0.78, 0.82, 0.825],
-      E175:     [0.78, 0.80, 0.82],  E195E2:   [0.78, 0.80, 0.82],
-      A220_300: [0.78, 0.82, 0.82]
+      CRJ1000:  [0.78, 0.82, 0.825], C909:     [0.74, 0.78, 0.82],
+      E170:     [0.78, 0.80, 0.82],  E175:     [0.78, 0.80, 0.82],
+      E175E2:   [0.78, 0.80, 0.82],  E190E1:   [0.78, 0.80, 0.82],
+      E190E2:   [0.78, 0.80, 0.82],  E195E1:   [0.78, 0.80, 0.82],
+      E195E2:   [0.78, 0.80, 0.82],  B736:     [0.78, 0.80, 0.82],
+      A318:     [0.78, 0.80, 0.82],  B717_BGW: [0.74, 0.77, 0.82],
+      B717_HGW: [0.74, 0.77, 0.82],  B717_300X:[0.74, 0.77, 0.82],
+      A220_100: [0.78, 0.82, 0.82],  A220_300: [0.78, 0.82, 0.82]
     };
     function getSpeeds(ac) { return SPEEDS[ac.id] || [ac.mach, ac.mach, ac.mach]; }
     function fmtSpeeds(ac) { const [l, h, m] = getSpeeds(ac); return `${l.toFixed(2)} / ${h.toFixed(2)} / ${m}`; }
@@ -1155,9 +1421,9 @@
       { id: 'scope76', label: '76-Seat US Scope', ids: ['G7000','F75X','E175','CRJ700','CRJ900','G5700'] },
       { id: 'gulfstream', label: 'All Gulfstream RJs', ids: ['GIVC','GIVLC','G5500','G5700','G2800','G6000','G6000ER','G7000','G7000ER','G7500','G9000','G9500'] },
       { id: 'falcon', label: 'All Dassault Falcon RJs', ids: ['F9000','F4000','F70X_TRI','F60X','F75X','F80X','F100X','F130X','F130XER'] },
-      { id: 'heavy', label: '100–145 Seat Stretches', ids: ['G7500','G9000','G9500','F100X','F130X','F130XER','E195E2','A220_300'] },
+      { id: 'heavy', label: '100–145 Seat Stretches', ids: ['G7500','G9000','G9500','F100X','F130X','F130XER','B717_BGW','B717_HGW','B717_300X','E190E2','E195E2','A220_100','A220_300'] },
       { id: 'noses9', label: 'Mixed Fleet Showcase', ids: ['G7000','F60X','F80X','F130XER','ERJ550','ERJ145XR','CRJ900','E195E2','A220_300'] },
-      { id: 'all', label: 'All 41 Aircraft', ids: FLEET.map(a => a.id) }
+      { id: 'all', label: 'All 64 Aircraft', ids: FLEET.map(a => a.id) }
     ];
 
     const GHOST_PRESETS = [
@@ -2583,7 +2849,7 @@
             <h3>The 2020s: The Scope Clause Opening</h3>
             <p style="font-size:12px;line-height:1.6;margin-bottom:8px;">US pilot union contracts cap regional jets at 50 or 76 seats and 86,000 lb. Gulfstream and Dassault return with wider business jets that fit four abreast seating, launching the only new aircraft legal under those rules against the aging E175.</p>
             <p style="font-size:12px;line-height:1.6;margin-bottom:8px;">Gulfstream fits smaller wings from lighter models onto the standard <strong>G6000</strong> and <strong>G7000</strong> to meet US weight limits, keeping the full wings on extended range <strong>ER</strong> versions. Dassault answers on a single wing with the <strong>Falcon 60X</strong> and stretched <strong>75X</strong>.</p>
-            <p style="font-size:12px;line-height:1.6;">To compete at the lower cost end of the 50 seat market, Embraer stretches the Praetor 600 into the <strong>ERJ-550</strong>, and Gulfstream responds with the IAI built <strong>G2800</strong>.</p>
+            <p style="font-size:12px;line-height:1.6;">To compete at the lower cost end of the 50 seat market, Embraer stretches the Praetor 600 into the <strong>ERJ-550</strong>, and Gulfstream responds with the <strong>G2800</strong>, stretched from the Gulfstream G280.</p>
           </div>
           <div class="dossier-box">
             <h3>Late 2020s and 2030s: Mainline Stretches</h3>
