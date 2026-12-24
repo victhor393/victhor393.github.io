@@ -95,10 +95,10 @@
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
     }
-    button:hover { background: rgba(255,255,255,0.08); }
+    button:hover { background: var(--hover-bg, rgba(255,255,255,0.09)); }
     button.active {
       background: var(--accent);
-      color: #06101e;
+      color: var(--accent-fg, #06101e);
       font-weight: 700;
     }
     .btn-outline {
@@ -179,7 +179,13 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .preset-chip.active, .preset-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .preset-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .preset-chip.active, .preset-chip.active:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg, #06101e);
+      font-weight: 700;
+    }
     .fleet-list {
       flex: 1;
       overflow-y: auto;
@@ -427,10 +433,9 @@
     <div class="header-row">
       <div class="brand">
         <button id="toggleSidebarBtn" class="btn-outline" title="Toggle Fleet Sidebar">☰ Fleet</button>
-        <span class="brand-badge">RJ COMP</span>
         <div>
           <h1>Regional Jet Comparator</h1>
-          <div class="subtitle">1:1 scale comparison of 64 real-world benchmarks and fictional alternate-history regional jets (1983–2032)</div>
+          <div class="subtitle">Side-by-side comparison of 65 real-world and fictional regional airliners (1983–2032)</div>
         </div>
       </div>
 
@@ -438,35 +443,28 @@
         <div class="control-pill" id="viewTabs">
           <button data-view="side" class="active">Side Profile</button>
           <button data-view="top">Top-Down Planform</button>
-          <button data-view="ghost">1:1 Ghost Overlay</button>
+          <button data-view="ghost">Ghost Overlay</button>
           <button data-view="cabin">Cross-Section</button>
         </div>
 
         <div class="control-pill">
           <span class="control-label">Theme</span>
           <select id="themeSelect" aria-label="Theme">
-            <option value="aeroCadDark">Aero-CAD Dark</option>
-            <option value="classicBlueprint">Classic Blueprint</option>
-            <option value="lightTechnical">Technical Paper Light</option>
-            <option value="phosphorHud">Avionics Phosphor HUD</option>
-            <option value="cockpitAmber">Cockpit Amber</option>
-            <option value="gulfstreamHouse">Gulfstream House</option>
-            <option value="dassaultHouse">Dassault House</option>
-            <option value="embraerHouse">Embraer House</option>
+            <option value="darkBlue">Dark Blue</option>
+            <option value="darkGrey">Dark Grey</option>
+            <option value="light">Light</option>
           </select>
         </div>
 
         <div class="popover-wrap">
-          <button id="layersBtn" class="btn-outline">CAD Layers ▾</button>
+          <button id="layersBtn" class="btn-outline">Overlays ▾</button>
           <div id="layersPopover" class="popover-panel">
-            <div style="font-size:10.5px;font-weight:700;color:var(--accent);margin-bottom:6px;text-transform:uppercase;">Blueprint Overlays</div>
+            <div style="font-size:10.5px;font-weight:700;color:var(--accent);margin-bottom:6px;text-transform:uppercase;">Side Profile Overlays</div>
             <label class="layer-item"><input type="checkbox" data-layer="datumGuides" checked /> Window &amp; Floor Guides</label>
-            <label class="layer-item"><input type="checkbox" data-layer="noseCallouts" /> Nose Labels</label>
             <label class="layer-item"><input type="checkbox" data-layer="exitSpacing" checked /> Part 25 Exit Spacing</label>
             <label class="layer-item"><input type="checkbox" data-layer="stretchPlugs" /> Stretch Plugs</label>
             <label class="layer-item"><input type="checkbox" data-layer="tailstrike" /> Tailstrike Line</label>
             <label class="layer-item"><input type="checkbox" data-layer="dimensions" checked /> Wing Station</label>
-            <label class="layer-item"><input type="checkbox" data-layer="livery" checked /> Livery Cheatlines</label>
           </div>
         </div>
 
@@ -508,6 +506,15 @@
           </span>
         </div>
 
+        <div class="control-pill" id="missionGroup">
+          <span class="control-label">Stage</span>
+          <input id="stageNmRange" type="range" min="250" max="2500" step="50" value="500" style="width:72px;" />
+          <span id="stageNmVal" class="mono" style="font-size:11px;padding:0 5px;color:var(--accent);">500 nm</span>
+          <span class="control-label" style="border-left:1px solid var(--border);padding-left:7px;">Jet-A</span>
+          <input id="fuelPriceRange" type="range" min="1.5" max="5.0" step="0.1" value="2.8" style="width:60px;" />
+          <span id="fuelPriceVal" class="mono" style="font-size:11px;padding:0 5px;color:var(--accent);">$2.80/gal</span>
+        </div>
+
         <div class="control-pill" id="unitGroup">
           <span class="control-label">Units</span>
           <button data-unit="imp" class="active">ft / lb</button>
@@ -521,8 +528,8 @@
         </div>
       </div>
 
-      <div style="font-size:11px;color:var(--text-muted);">
-        Hover any window or door for station details; click any aircraft for specs.
+      <div id="headerHint" style="font-size:11px;color:var(--text-muted);">
+        Hover windows or doors for station details; click any aircraft for specs.
       </div>
     </div>
   </header>
@@ -546,7 +553,7 @@
             <span id="stageTitle">Side Profile</span>
             <span id="stageCount" class="pill">9 Aircraft</span>
           </div>
-          <div style="font-size:11px;color:var(--text-muted);" id="stageSub">1:1 scale</div>
+          <div style="font-size:11px;color:var(--text-muted);" id="stageSub"></div>
         </div>
 
         <div id="subControls" class="sub-controls" style="display:none;"></div>
@@ -580,64 +587,32 @@
     'use strict';
 
     // =========================================================================
-    // 1. 8 CAD & AIRLINE LIVERY THEMES
+    // 1. HIGH-CONTRAST THEMES
     // =========================================================================
     const THEMES = {
-      aeroCadDark: {
-        name: 'Aero-CAD Dark', livery: false,
-        bg: '#071324', surface: '#0d1d34', surface2: '#142844', border: '#1f3a5f',
-        text: '#e2f1ff', muted: '#8ab4d8', accent: '#38bdf8', accent2: '#818cf8',
-        grid: '#132a47', fuseFill: '#0e2542', fuseStroke: '#cde7ff', winFill: '#040c18',
-        tailColor: '#1d4ed8', cheat1: '#38bdf8', cheat2: '#818cf8', wingFill: '#122c4d'
+      darkBlue: {
+        name: 'Dark Blue', livery: false,
+        bg: '#071324', surface: '#0d1d34', surface2: '#152a48', border: '#25456f',
+        text: '#f0f7ff', muted: '#9bc2e6', accent: '#38bdf8', accentFg: '#06101e', accent2: '#818cf8',
+        hoverBg: 'rgba(255,255,255,0.09)',
+        grid: '#142c4c', fuseFill: '#0e2542', fuseStroke: '#dceeff', winFill: '#030a14',
+        tailColor: '#1d4ed8', cheat1: '#38bdf8', cheat2: '#818cf8', wingFill: '#143055'
       },
-      classicBlueprint: {
-        name: 'Classic Blueprint', livery: false,
-        bg: '#0c2d5c', surface: '#10376e', surface2: '#164485', border: '#2a5ea6',
-        text: '#f0f7ff', muted: '#9ec5f8', accent: '#7dd3fc', accent2: '#bae6fd',
-        grid: '#194a8d', fuseFill: '#113a73', fuseStroke: '#ffffff', winFill: '#071e40',
-        tailColor: '#2563eb', cheat1: '#7dd3fc', cheat2: '#ffffff', wingFill: '#17488a'
+      darkGrey: {
+        name: 'Dark Grey', livery: false,
+        bg: '#121316', surface: '#1b1d22', surface2: '#262930', border: '#3b404c',
+        text: '#f4f6f8', muted: '#adb5c2', accent: '#38bdf8', accentFg: '#0b0c0e', accent2: '#a78bfa',
+        hoverBg: 'rgba(255,255,255,0.09)',
+        grid: '#23262e', fuseFill: '#1e2128', fuseStroke: '#e6ebf0', winFill: '#090a0c',
+        tailColor: '#38bdf8', cheat1: '#38bdf8', cheat2: '#a78bfa', wingFill: '#292d36'
       },
-      lightTechnical: {
-        name: 'Technical Paper Light', livery: false,
-        bg: '#f8fafc', surface: '#ffffff', surface2: '#f1f5f9', border: '#cbd5e1',
-        text: '#0f172a', muted: '#475569', accent: '#0284c7', accent2: '#4f46e5',
-        grid: '#e2e8f0', fuseFill: '#ffffff', fuseStroke: '#1e293b', winFill: '#1e293b',
+      light: {
+        name: 'Light', livery: false,
+        bg: '#f8fafc', surface: '#ffffff', surface2: '#eef2f7', border: '#cbd5e1',
+        text: '#0f172a', muted: '#475569', accent: '#0284c7', accentFg: '#ffffff', accent2: '#4f46e5',
+        hoverBg: 'rgba(15,23,42,0.07)',
+        grid: '#e2e8f0', fuseFill: '#ffffff', fuseStroke: '#0f172a', winFill: '#0f172a',
         tailColor: '#0284c7', cheat1: '#0284c7', cheat2: '#64748b', wingFill: '#e2e8f0'
-      },
-      phosphorHud: {
-        name: 'Avionics Phosphor HUD', livery: false,
-        bg: '#04120b', surface: '#071d12', surface2: '#0c2b1c', border: '#164d32',
-        text: '#d1fae5', muted: '#6ee7b7', accent: '#10b981', accent2: '#34d399',
-        grid: '#0c2e1d', fuseFill: '#061a10', fuseStroke: '#34d399', winFill: '#020a06',
-        tailColor: '#059669', cheat1: '#10b981', cheat2: '#6ee7b7', wingFill: '#0b291a'
-      },
-      cockpitAmber: {
-        name: 'Cockpit Amber', livery: false,
-        bg: '#140c04', surface: '#1f1307', surface2: '#2d1c0b', border: '#543514',
-        text: '#fef3c7', muted: '#fcd34d', accent: '#f59e0b', accent2: '#fb923c',
-        grid: '#2b1a09', fuseFill: '#1c1106', fuseStroke: '#fbbf24', winFill: '#0b0602',
-        tailColor: '#d97706', cheat1: '#f59e0b', cheat2: '#fb923c', wingFill: '#291808'
-      },
-      gulfstreamHouse: {
-        name: 'Gulfstream House', livery: true,
-        bg: '#eef4fa', surface: '#ffffff', surface2: '#e2ecf5', border: '#cbd5e1',
-        text: '#0f294a', muted: '#475569', accent: '#1d4ed8', accent2: '#b45309',
-        grid: '#dce6f2', fuseFill: '#ffffff', fuseStroke: '#0f294a', winFill: '#0f172a',
-        tailColor: '#0f294a', cheat1: '#0f294a', cheat2: '#d97706', wingFill: '#dbe4f0'
-      },
-      dassaultHouse: {
-        name: 'Dassault House', livery: true,
-        bg: '#f3f1f8', surface: '#ffffff', surface2: '#ebe7f4', border: '#d2c9e6',
-        text: '#1e1b4b', muted: '#4c4669', accent: '#6d28d9', accent2: '#0284c7',
-        grid: '#e4dff0', fuseFill: '#ffffff', fuseStroke: '#1e1b4b', winFill: '#0f172a',
-        tailColor: '#1e1b4b', cheat1: '#6d28d9', cheat2: '#0284c7', wingFill: '#dfd9ee'
-      },
-      embraerHouse: {
-        name: 'Embraer House', livery: true,
-        bg: '#081826', surface: '#0e2438', surface2: '#15344f', border: '#21496b',
-        text: '#ecfeff', muted: '#7dd3fc', accent: '#10b981', accent2: '#0ea5e9',
-        grid: '#13314a', fuseFill: '#f8fafc', fuseStroke: '#0c4a6e', winFill: '#081826',
-        tailColor: '#0369a1', cheat1: '#10b981', cheat2: '#0284c7', wingFill: '#cbd5e1'
       }
     };
 
@@ -692,7 +667,7 @@
         nacX: 62.2, nacOD: 4.5, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 87, cabH: 73, usableCab: 31.0, layout: '1+2', maxPax: 36, exitsDesc: 'L1/R1 + 1×III',
         mtow: 74600, oew: 36800, range: 3750, mach: 0.80, engines: '2× RR Tay 611-8 (13.85k)', engCount: 2, thrustEa: 13850,
-        note: 'Forstmann-era low-investment unstretched G-IV/SP regional proof-of-concept (33–36 pax 1+2) before the 50-seat RJ market was proven.'
+        note: 'Unstretched commercial regional derivative of the Gulfstream IV / IV-SP.'
       },
       {
         id: 'GIVLC', name: 'Gulfstream IV-LC (G4500)', family: 'gulfstream', eis: 1995, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -703,7 +678,7 @@
         nacX: 71.2, nacOD: 4.5, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 32, w: 10.0, lbl: '+10\' FWD' }],
         cabW: 87, cabH: 73, usableCab: 42.5, layout: '1+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
         mtow: 74600, oew: 39000, range: 3000, mach: 0.80, engines: '2× RR Tay 611-8C (13.85k)', engCount: 2, thrustEa: 13850,
-        note: 'Stretched (+10\') 50-seat 1+2 CRJ100 rival renamed G4500 in 2005 with PlaneView avionics. Overpowered Tay hot-rod that thrived in cheap-oil 1990s (often 60k lb fee-derated).'
+        note: 'Stretched Gulfstream IV-SP regional airliner; updated in 2005 with PlaneView avionics and renamed G4500.'
       },
       {
         id: 'G5500', name: 'Gulfstream G5500', family: 'gulfstream', eis: 2004, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -714,7 +689,7 @@
         nacX: 77.2, nacOD: 4.9, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 33, w: 10.0, lbl: '+10\' FWD' }],
         cabW: 87, cabH: 73, usableCab: 50.0, layout: '1+2', maxPax: 60, exitsDesc: 'L1/R1 + 1×III',
         mtow: 91000, oew: 51000, range: 3150, mach: 0.85, engines: '2× RR BR710-C4-11 (15.4k)', engCount: 2, thrustEa: 15385,
-        note: 'GD-era G-VSP/G550 60-seat 1+2 stretch with PlaneView, HUD & EVS standard (2,500 nm under 85.9k lb US scope derate). Brilliant mountain/fog performer crushed by $140 oil.'
+        note: 'Stretched commercial derivative of the Gulfstream G550 with PlaneView avionics, HUD, and EVS.'
       },
       {
         id: 'G5700', name: 'Gulfstream G5700', family: 'gulfstream', eis: 2005, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -725,7 +700,7 @@
         nacX: 86.2, nacOD: 4.9, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 33, w: 16.0, lbl: '+16\' FWD' }, { x: 64, w: 4.0, lbl: '+4\' AFT' }],
         cabW: 87, cabH: 73, usableCab: 58.5, layout: '1+2', maxPax: 70, exitsDesc: 'L1/R1 + 2×III',
         mtow: 91000, oew: 53500, range: 2500, mach: 0.85, engines: '2× RR BR710-C4-11 (15.4k)', engCount: 2, thrustEa: 15385,
-        note: 'The "A318 of regional jets": 70 seats in a 24-row 1+2 tube that busted the 86k lb US scope limit and lost to the cheaper 2+2 E170/E175. Production ended ~2012.'
+        note: 'Further-stretched Gulfstream G550 regional derivative with PlaneView avionics, HUD, and EVS.'
       },
 
       // --- GULFSTREAM MODERN VIP DONORS (4) & RJs (8) ---
@@ -738,7 +713,7 @@
         nacX: 72.2, nacOD: 4.2, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 24, w: 18.0, lbl: '+18\' FWD' }, { x: 54, w: 11.7, lbl: '+11.7\' AFT' }],
         cabW: 83, cabH: 73, usableCab: 46.0, layout: '1+2', maxPax: 57, exitsDesc: 'L1/R1 + 1×III',
         mtow: 51000, oew: 29800, range: 1600, mach: 0.80, engines: '2× HTF7250G-C (8.1k)', engCount: 2, thrustEa: 8100,
-        note: '50-to-57 seat Gulfstream G280 stretch answering Embraer\'s ERJ-550 on the same Honeywell HTF7000 engine core. Bundled with G7000+ fleet deals (PlaneView280 cockpit).'
+        note: 'Stretched commercial regional derivative of the Gulfstream G280 with PlaneView280 avionics.'
       },
       {
         id: 'G500', name: 'Gulfstream G500 (VIP)', family: 'vip', eis: 2018, isVip: true, isUnderwing: false, raisedFloor: false,
@@ -749,7 +724,7 @@
         nacX: 63.0, nacOD: 5.0, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 91, cabH: 74, usableCab: 41.5, layout: '1+1', maxPax: 19, exitsDesc: 'L1 + Type IV',
         mtow: 79600, oew: 46850, range: 5300, mach: 0.85, engines: '2× PW814GA (15.1k)', engCount: 2, thrustEa: 15144,
-        note: 'Production VIP donor supplying the 86.3\' G-VII wing tier (910 ft²) and T-tail for the scope-compliant G6000.'
+        note: 'Large-cabin Gulfstream G-VII business jet; supplies the wing and tail used on the G6000.'
       },
       {
         id: 'G600', name: 'Gulfstream G600 (VIP)', family: 'vip', eis: 2019, isVip: true, isUnderwing: false, raisedFloor: false,
@@ -760,7 +735,7 @@
         nacX: 67.2, nacOD: 5.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 91, cabH: 74, usableCab: 45.2, layout: '1+1', maxPax: 19, exitsDesc: 'L1 + Type IV',
         mtow: 94600, oew: 51430, range: 6600, mach: 0.85, engines: '2× PW815GA (15.7k)', engCount: 2, thrustEa: 15680,
-        note: 'Production VIP donor supplying the 87.6\' fuselage barrel (96.1\' overall w/ swept T-tail) for G6000/ER and the 94.2\' wing for G6000ER and G7000.'
+        note: 'Large-cabin Gulfstream G-VII business jet; supplies the fuselage for the G6000 series and the wing for the G6000ER and G7000.'
       },
       {
         id: 'G6000', name: 'Gulfstream G6000', family: 'gulfstream', eis: 2024, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -771,7 +746,7 @@
         nacX: 67.2, nacOD: 5.0, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 94, cabH: 74, usableCab: 42.0, layout: '1+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
         mtow: 70000, oew: 46500, range: 1630, mach: 0.85, engines: '2× PW812GA (13.5k)', engCount: 2, thrustEa: 13500,
-        note: 'Premium US 50-seat scope jet (CRJ-550 replacement) mating the unstretched 94" airline-trimmed G-VII G600 barrel (1+2) to the 86.3\' G500/G400 wing at 70,000 lb MTOW with full Symmetry flight-deck commonality.'
+        note: 'Unstretched commercial derivative of the G600 fitted with the lighter G500 wing and Symmetry flight deck.'
       },
       {
         id: 'G6000ER', name: 'Gulfstream G6000ER', family: 'gulfstream', eis: 2024, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -782,7 +757,7 @@
         nacX: 67.2, nacOD: 5.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 94, cabH: 74, usableCab: 42.0, layout: '1+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
         mtow: 94600, oew: 49000, range: 4750, mach: 0.85, engines: '2× PW815GA (15.7k)', engCount: 2, thrustEa: 15680,
-        note: 'Boutique long-thin 50-seater on the 94.2\' G600 wing with PW815GA engines and 94,600 lb MTOW for 4,750 nm commercial IFR international legs.'
+        note: 'Extended-range commercial derivative of the G600 retaining the full-span G600 wing and Symmetry flight deck.'
       },
       {
         id: 'G800', name: 'Gulfstream G800 (VIP)', family: 'vip', eis: 2025, isVip: true, isUnderwing: false, raisedFloor: false,
@@ -793,7 +768,7 @@
         nacX: 69.5, nacOD: 5.4, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 98, cabH: 75, usableCab: 46.9, layout: '1+1', maxPax: 19, exitsDesc: 'L1 + Type IV',
         mtow: 105600, oew: 54300, range: 8000, mach: 0.85, engines: '2× RR Pearl 700 (18.25k)', engCount: 2, thrustEa: 18250,
-        note: 'Ultra-long-range 8,000 nm G-VIII VIP baseline pairing an 8-window 90.9\' fuselage barrel (99.9\' overall) with the 103.0\' wing and RR Pearl 700s.'
+        note: 'Ultra-long-range Gulfstream G-VIII business jet pairing the shorter G650-length fuselage with the G700 wing.'
       },
       {
         id: 'G700', name: 'Gulfstream G700 (VIP)', family: 'vip', eis: 2024, isVip: true, isUnderwing: false, raisedFloor: false,
@@ -804,7 +779,7 @@
         nacX: 78.5, nacOD: 5.4, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 98, cabH: 75, usableCab: 56.9, layout: '1+1', maxPax: 19, exitsDesc: 'L1 + Type IV',
         mtow: 107600, oew: 56365, range: 7750, mach: 0.85, engines: '2× RR Pearl 700 (18.25k)', engCount: 2, thrustEa: 18250,
-        note: 'Flagship G-VIII VIP donor supplying the 9.00\' oval barrel (98"×75" VIP finished / 102"×77" airline trimmed; 100.6\' fuselage / 109.8\' overall), 103.0\' wing, and T-tail for G7000ER, G7500, G9000, and G9500.'
+        note: 'Ultra-long-range Gulfstream G-VIII business jet; serves as the structural baseline for the G7000 through G9500.'
       },
       {
         id: 'G7000', name: 'Gulfstream G7000', family: 'gulfstream', eis: 2026, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -815,7 +790,7 @@
         nacX: 78.5, nacOD: 5.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 102, cabH: 77, usableCab: 48.0, layout: '2+2', maxPax: 76, exitsDesc: 'L1/R1 + 1×III (2×III opt.)',
         mtow: 86000, oew: 52500, range: 2080, mach: 0.85, engines: '2× PW815GA (15.7k)', engCount: 2, thrustEa: 15680,
-        note: 'US 76-seat scope-compliant flagship mating the unstretched 102" airline-trimmed G-VIII barrel to the 94.2\' G600 wing and PW815GAs at exact 86,000 lb MTOW with Symmetry differences training from G6000.'
+        note: 'Unstretched commercial derivative of the G700 fitted with the smaller G600 wing and Symmetry flight deck to stay within US regional weight limits.'
       },
       {
         id: 'G7000ER', name: 'Gulfstream G7000ER', family: 'gulfstream', eis: 2026, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -826,7 +801,7 @@
         nacX: 78.5, nacOD: 5.4, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 102, cabH: 77, usableCab: 48.0, layout: '2+2', maxPax: 76, exitsDesc: 'L1/R1 + 1×III (2×III opt.)',
         mtow: 107600, oew: 55500, range: 4500, mach: 0.85, engines: '2× RR Pearl 700 (18.25k)', engCount: 2, thrustEa: 18250,
-        note: 'Long-thin international 74–76 seater on the full 103.0\' G700 wing and RR Pearl 700 engines for 4,500 nm commercial IFR range.'
+        note: 'Extended-range commercial derivative of the G700 retaining the full-span G700 wing and Symmetry flight deck.'
       },
       {
         id: 'G7500', name: 'Gulfstream G7500', family: 'gulfstream', eis: 2027, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -837,7 +812,7 @@
         nacX: 86.2, nacOD: 5.4, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 34, w: 8.7, lbl: '+8.7\' FWD' }],
         cabW: 102, cabH: 77, usableCab: 61.5, layout: '2+2', maxPax: 100, exitsDesc: 'L1/R1 + 2×III',
         mtow: 114000, oew: 59000, range: 3880, mach: 0.85, engines: '2× RR Pearl 700 (18.25k)', engCount: 2, thrustEa: 18250,
-        note: 'Core 100-seat airliner (+8.7\' fwd plug, 59,000 lb OEW) that undercuts the A220-100 and E190-E2 by 12k–18k lb while avoiding GTF groundings on certified RR Pearl 700s.'
+        note: 'Stretched commercial derivative of the G700 retaining the G700 wing and Symmetry flight deck.'
       },
       {
         id: 'G9000', name: 'Gulfstream G9000', family: 'gulfstream', eis: 2029, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -848,7 +823,7 @@
         nacX: 98.5, nacOD: 7.25, ventralCanoe: false, tailSkid: true, stretchPlugs: [{ x: 34, w: 19.5, lbl: '+19.5\' FWD' }, { x: 84, w: 3.2, lbl: '+3.2\' AFT' }],
         cabW: 102, cabH: 77, usableCab: 74.5, layout: '2+2', maxPax: 128, exitsDesc: 'L1/R1 + Mid-L2 + 2×III (Aft Galley/Lav)',
         mtow: 130000, oew: 69000, range: 3750, mach: 0.80, engines: '2× PW1921G (22.6k)', engCount: 2, thrustEa: 22600,
-        note: '124–128 seat stretch with Mid-Forward L2/R2 doors and all lavatories plus the main galley consolidated behind the wing ahead of the GTFs.'
+        note: 'Stretched geared-turbofan derivative of the G700 with aft-consolidated galley and lavatories behind the wing.'
       },
       {
         id: 'G9500', name: 'Gulfstream G9500', family: 'gulfstream', eis: 2030, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -859,31 +834,42 @@
         nacX: 109.5, nacOD: 7.25, ventralCanoe: false, tailSkid: true, stretchPlugs: [{ x: 34, w: 31.5, lbl: '+31.5\' FWD' }, { x: 94, w: 3.2, lbl: '+3.2\' AFT' }],
         cabW: 102, cabH: 77, usableCab: 86.0, layout: '2+2', maxPax: 144, exitsDesc: 'Type C L1/L2 + 2×III (Aft Galley/Lav)',
         mtow: 142000, oew: 75500, range: 3650, mach: 0.80, engines: '2× PW1525G-3 (24.4k)', engCount: 2, thrustEa: 24400,
-        note: '140–144 seat flagship stretch with Type C L1/L2 doors, aft galley and lavatory block behind the wing, tail skid, and 73" PW1525G-3 GTFs.'
+        note: 'Maximum-length geared-turbofan derivative of the G700 with aft-consolidated galley and lavatories and tailstrike protection.'
       },
 
-      // --- DASSAULT FALCON LEGACY RJs (1990s–2000s, 3) ---
+      // --- DASSAULT FALCON LEGACY RJs (1990s–2000s, 4) ---
       {
         id: 'F9000', name: 'Dassault Falcon 9000', family: 'falcon', eis: 1993, isVip: false, isUnderwing: false, raisedFloor: false,
         len: 89.5, tailOverhang: 4.5, span: 63.4, fusH: 8.20, fusW: 8.20, gearH: 3.6, finAboveCrown: 13.5,
         noseProfile: 'falcon_8x', noseLen: 13.4, tailLen: 17.5, tailType: 'trijet-cruciform', finRoot: 13.6, finTip: 6.2, finSweep: 38, hStabSpan: 27.5,
         winStyle: 'falcon_8x', l1X: 16.0, startX: 20.0, pitch: 2.36, doorW: 2.40, chain: 'L1,' + repW(11) + ',E,' + repW(8),
-        wingCenter: 46.2, wingRootChord: 15.2, wingTipChord: 3.8, wingSweep: 29, wingtips: 'winglet', wArea: 527,
+        wingCenter: 46.2, wingRootChord: 15.2, wingTipChord: 3.8, wingSweep: 29, wingtips: 'none', wArea: 527,
         nacX: 68.0, nacOD: 3.8, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 26, w: 15.2, lbl: '+15.2\' FWD' }, { x: 52, w: 8.0, lbl: '+8\' AFT' }],
         cabW: 92, cabH: 74, usableCab: 42.0, layout: '1+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
-        mtow: 52000, oew: 29500, range: 1480, mach: 0.79, engines: '3× TFE731-60 (15.0k tot)', engCount: 3, thrustEa: 5000,
-        note: 'Stretched 50-seat Falcon 900 trijet with the widest 1+2 cabin of the 1990s. Carved out a steady Africa, Asia, and Pacific niche exempt from early ETOPS.'
+        mtow: 51000, oew: 29300, range: 1280, mach: 0.79, engines: '3× TFE731-5BR (14.25k tot)', engCount: 3, thrustEa: 4750,
+        note: 'Stretched commercial trijet derivative of the Dassault Falcon 900B.'
+      },
+      {
+        id: 'F9000EX', name: 'Dassault Falcon 9000EX EASy', family: 'falcon', eis: 2004, isVip: false, isUnderwing: false, raisedFloor: false,
+        len: 89.5, tailOverhang: 4.5, span: 63.4, fusH: 8.20, fusW: 8.20, gearH: 3.6, finAboveCrown: 13.5,
+        noseProfile: 'falcon_8x', noseLen: 13.4, tailLen: 17.5, tailType: 'trijet-cruciform', finRoot: 13.6, finTip: 6.2, finSweep: 38, hStabSpan: 27.5,
+        winStyle: 'falcon_8x', l1X: 16.0, startX: 20.0, pitch: 2.36, doorW: 2.40, chain: 'L1,' + repW(11) + ',E,' + repW(8),
+        wingCenter: 46.2, wingRootChord: 15.2, wingTipChord: 3.8, wingSweep: 29, wingtips: 'none', wArea: 527,
+        nacX: 68.0, nacOD: 3.8, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 26, w: 15.2, lbl: '+15.2\' FWD' }, { x: 52, w: 8.0, lbl: '+8\' AFT' }],
+        cabW: 92, cabH: 74, usableCab: 42.0, layout: '1+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
+        mtow: 53000, oew: 29600, range: 1620, mach: 0.79, engines: '3× TFE731-60 (15.0k tot)', engCount: 3, thrustEa: 5000,
+        note: 'Updated Falcon 9000 fitted with TFE731-60 engines and the Honeywell Primus Epic EASy flight deck.'
       },
       {
         id: 'F4000', name: 'Dassault Falcon 4000', family: 'falcon', eis: 2002, isVip: false, isUnderwing: false, raisedFloor: false,
-        len: 83.2, tailOverhang: 4.3, span: 70.2, fusH: 8.20, fusW: 8.20, gearH: 3.6, finAboveCrown: 12.8,
+        len: 83.2, tailOverhang: 4.3, span: 63.4, fusH: 8.20, fusW: 8.20, gearH: 3.6, finAboveCrown: 12.8,
         noseProfile: 'falcon_8x', noseLen: 13.4, tailLen: 17.0, tailType: 'cruciform', finRoot: 13.0, finTip: 6.0, finSweep: 38, hStabSpan: 27.5,
         winStyle: 'falcon_8x', l1X: 16.0, startX: 20.0, pitch: 2.38, doorW: 2.40, chain: 'L1,' + repW(10) + ',E,' + repW(6),
-        wingCenter: 42.8, wingRootChord: 15.2, wingTipChord: 3.8, wingSweep: 29, wingtips: 'winglet', wArea: 527,
+        wingCenter: 42.8, wingRootChord: 15.2, wingTipChord: 3.8, wingSweep: 29, wingtips: 'none', wArea: 527,
         nacX: 61.8, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 26, w: 11.9, lbl: '+11.9\' FWD' }, { x: 48, w: 5.0, lbl: '+5\' AFT' }],
         cabW: 92, cabH: 74, usableCab: 37.5, layout: '1+2', maxPax: 44, exitsDesc: 'L1/R1 + 1×III',
         mtow: 45500, oew: 28400, range: 1020, mach: 0.80, engines: '2× PW308C (7.0k)', engCount: 2, thrustEa: 7000,
-        note: 'Accelerated 2000EX/PW308C twin (+16.9\', 78.9\' fus / 83.2\' OA, 28,400 lb OEW, 1,020 nm) built for the turn-of-the-millennium 40–44 seat scope niche. Soundly engineered, then wiped out by post-9/11 scope relaxation and $147 oil.'
+        note: 'Stretched twin-engine commercial derivative of the Dassault Falcon 2000EX.'
       },
       {
         id: 'F70X_TRI', name: 'Dassault Falcon 70X', family: 'falcon', eis: 2010, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -894,7 +880,7 @@
         nacX: 85.0, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 28, w: 22.1, lbl: '+22.1\' FWD' }, { x: 64, w: 10.0, lbl: '+10\' AFT' }],
         cabW: 92, cabH: 74, usableCab: 58.5, layout: '1+2', maxPax: 70, exitsDesc: 'L1/R1 + 2×III',
         mtow: 72000, oew: 41200, range: 1830, mach: 0.82, engines: '3× PW307A (19.2k tot)', engCount: 3, thrustEa: 6402,
-        note: 'FBW big-wing (7X 761 ft²) 70-seat trijet (104.0\' fus / 108.8\' OA, 41,200 lb OEW, 1,830 nm full-pax IFR). Cult favorite for Arctic, FIFO mining & Tibetan plateau ops after the small-wing 900-based concept proved unviable on range.'
+        note: 'Fly-by-wire trijet regional airliner combining the Falcon 900/7X fuselage cross-section with the larger Falcon 7X wing.'
       },
 
       // --- DASSAULT FALCON MODERN VIP DONORS (3) & RJs (6) ---
@@ -907,7 +893,7 @@
         nacX: 60.8, nacOD: 4.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 102, cabH: 78, usableCab: 40.3, layout: '1+1', maxPax: 16, exitsDesc: 'L1 + Type IV',
         mtow: 77460, oew: 42270, range: 5500, mach: 0.85, engines: '2× PW812D (13.5k)', engCount: 2, thrustEa: 13500,
-        note: 'Production VIP donor (79.8\' fuselage / 84.3\' overall) featuring 15 tall upright panoramic windows per side, overhead vestibule skylight, and cruciform tail.'
+        note: 'Wide-cabin Dassault business jet with digital fly-by-wire controls; serves as the baseline for the Falcon 60X and 75X.'
       },
       {
         id: 'F60X', name: 'Dassault Falcon 60X', family: 'falcon', eis: 2026, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -918,7 +904,7 @@
         nacX: 60.8, nacOD: 4.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 102, cabH: 78, usableCab: 31.3, layout: '2+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
         mtow: 77500, oew: 42000, range: 3600, mach: 0.85, engines: '2× PW812D (13.5k)', engCount: 2, thrustEa: 13500,
-        note: 'Unstretched Falcon 6X regional jet (48–50 pax, US scope compliant) with a 102" 2+2 cabin and 3,600 nm IFR range.'
+        note: 'Unstretched commercial regional derivative of the Falcon 6X with digital fly-by-wire controls.'
       },
       {
         id: 'F75X', name: 'Dassault Falcon 75X', family: 'falcon', eis: 2027, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -929,7 +915,7 @@
         nacX: 77.2, nacOD: 4.9, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 28, w: 14.0, lbl: '+14\' FWD' }, { x: 62, w: 4.0, lbl: '+4\' AFT' }],
         cabW: 102, cabH: 78, usableCab: 49.0, layout: '2+2', maxPax: 76, exitsDesc: 'L1/R1 + 2×III',
         mtow: 84500, oew: 46800, range: 2700, mach: 0.85, engines: '2× PW814D (15.1k)', engCount: 2, thrustEa: 15100,
-        note: 'Stretched Falcon 6X fitting 76 pax under the 86,000 lb US scope cap without needing a wing swap.'
+        note: 'Stretched commercial regional derivative of the Falcon 6X with digital fly-by-wire controls.'
       },
       {
         id: 'F8X', name: 'Dassault Falcon 8X (VIP)', family: 'vip', eis: 2016, isVip: true, isUnderwing: false, raisedFloor: false,
@@ -940,7 +926,7 @@
         nacX: 58.8, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 92, cabH: 74, usableCab: 42.7, layout: '1+1', maxPax: 16, exitsDesc: 'L1 + Type IV',
         mtow: 73000, oew: 36100, range: 6450, mach: 0.80, engines: '3× PW307D (20.2k tot)', engCount: 3, thrustEa: 6722,
-        note: 'Production tri-jet VIP donor (75.6\' fuselage / 80.2\' overall) with sleek fighter-heritage nose, 16 compact upright windows per side, dorsal #2 S-duct, and cruciform tail.'
+        note: 'Ultra-long-range trijet Dassault business jet; serves as the structural baseline for the Falcon 80X.'
       },
       {
         id: 'F80X', name: 'Dassault Falcon 80X', family: 'falcon', eis: 2017, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -951,7 +937,7 @@
         nacX: 91.5, nacOD: 4.1, ventralCanoe: false, tailSkid: true, stretchPlugs: [{ x: 28, w: 23.1, lbl: '+23.1\' FWD' }, { x: 70, w: 12.0, lbl: '+12\' AFT' }],
         cabW: 92, cabH: 74, usableCab: 67.5, layout: '1+2', maxPax: 82, exitsDesc: 'L1/R1 + 2×III + Aft-L2',
         mtow: 78000, oew: 44800, range: 1630, mach: 0.82, engines: '3× PW307D (20.2k tot)', engCount: 3, thrustEa: 6722,
-        note: 'Tri-jet hot-and-high / LCY specialist (2017 EIS, 2022 avionics update) stretched to 110.7\' fus / 115.5\' OA (+35.1\' vs 8X) to properly fit 28 rows (82 max pax 1+2) at 44,800 lb OEW and 1,630 nm range.'
+        note: 'Stretched commercial trijet derivative of the Falcon 8X with digital fly-by-wire controls.'
       },
       {
         id: 'F10X', name: 'Dassault Falcon 10X (VIP)', family: 'vip', eis: 2029, isVip: true, isUnderwing: false, raisedFloor: false,
@@ -962,7 +948,7 @@
         nacX: 78.2, nacOD: 5.3, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 109, cabH: 80, usableCab: 53.8, layout: '1+1', maxPax: 19, exitsDesc: 'L1 + Type IV',
         mtow: 115000, oew: 61300, range: 7500, mach: 0.85, engines: '2× RR Pearl 10X (18.3k)', engCount: 2, thrustEa: 18300,
-        note: 'Ultra-wide 109" flagship VIP donor (100.2\' fuselage / 109.6\' overall) with high-speed dark-visor cockpit, 19 extra-tall panoramic windows, raked carbon wingtips, and swept T-tail.'
+        note: 'Ultra-long-range Dassault business jet featuring a carbon-fiber wing and single-lever throttle; baseline for the Falcon 100X and 130X.'
       },
       {
         id: 'F100X', name: 'Dassault Falcon 100X', family: 'falcon', eis: 2031, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -973,7 +959,7 @@
         nacX: 98.5, nacOD: 5.3, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 32, w: 19.0, lbl: '+19\' FWD' }, { x: 82, w: 3.0, lbl: '+3\' AFT' }],
         cabW: 109, cabH: 80, usableCab: 67.5, layout: '2+2', maxPax: 110, exitsDesc: 'L1/R1 + 2×III',
         mtow: 122000, oew: 68500, range: 3550, mach: 0.85, engines: '2× RR Pearl 10X-C (19.5k)', engCount: 2, thrustEa: 19500,
-        note: '104–110 seat Falcon 10X stretch with a 109" 2+2 cabin, carbon wing, aluminum fuselage, and single Smart Throttle.'
+        note: 'Stretched commercial derivative of the Falcon 10X with a carbon-fiber wing, aluminum fuselage, and single-lever Smart Throttle.'
       },
       {
         id: 'F130X', name: 'Dassault Falcon 130X', family: 'falcon', eis: 2032, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -984,7 +970,7 @@
         nacX: 111.5, nacOD: 5.3, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 32, w: 33.0, lbl: '+33\' FWD' }, { x: 94, w: 3.0, lbl: '+3\' AFT' }],
         cabW: 109, cabH: 80, usableCab: 81.5, layout: '2+2', maxPax: 136, exitsDesc: 'L1/R1 + Mid-L2 + 2×III (Aft Galley/Lav)',
         mtow: 124000, oew: 72500, range: 2400, mach: 0.84, engines: '2× RR Pearl 10X-C (19.5k)', engCount: 2, thrustEa: 19500,
-        note: '130–136 seat Pearl-powered 10X stretch with Mid-Forward L2/R2 doors and an aft galley and lavatory block behind the wing.'
+        note: 'Further-stretched commercial derivative of the Falcon 10X with an aft galley and lavatory block behind the wing.'
       },
       {
         id: 'F130XER', name: 'Dassault Falcon 130X-ER', family: 'falcon', eis: 2032, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -995,7 +981,7 @@
         nacX: 110.0, nacOD: 7.25, ventralCanoe: false, tailSkid: true, stretchPlugs: [{ x: 32, w: 33.0, lbl: '+33\' FWD' }, { x: 94, w: 3.0, lbl: '+3\' AFT' }],
         cabW: 109, cabH: 80, usableCab: 81.5, layout: '2+2', maxPax: 136, exitsDesc: 'L1/R1 + Mid-L2 + 2×III (Aft Galley/Lav)',
         mtow: 142000, oew: 76500, range: 4100, mach: 0.80, engines: '2× PW1923G (24.1k)', engCount: 2, thrustEa: 24100,
-        note: 'Long-range 4,100 nm flagship stretch with reinforced gear, aft galley and lavatory block, tailstrike protection, and PW1923G GTFs.'
+        note: 'Extended-range geared-turbofan variant of the Falcon 130X with reinforced landing gear and tailstrike protection.'
       },
 
       // --- EMBRAER VIP DONOR (1) & RJ (1) ---
@@ -1008,7 +994,7 @@
         nacX: 46.8, nacOD: 4.1, ventralCanoe: true, tailSkid: false, stretchPlugs: null,
         cabW: 82, cabH: 72, usableCab: 26.8, layout: '1+1', maxPax: 12, exitsDesc: 'L1 + Type IV',
         mtow: 42900, oew: 24658, range: 4018, mach: 0.80, engines: '2× HTF7500E (7.53k)', engCount: 2, thrustEa: 7528,
-        note: 'Super-midsize flat-floor VIP donor (62.6\' fuselage / 68.1\' overall) with sleek shark-nose profile and ventral fuel-tank canoe fairing.'
+        note: 'Super-midsize Embraer fly-by-wire business jet; serves as the baseline for the ERJ-550.'
       },
       {
         id: 'ERJ550', name: 'Embraer ERJ-550', family: 'embraer', eis: 2025, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1019,7 +1005,7 @@
         nacX: 74.2, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 24, w: 18.0, lbl: '+18\' FWD' }, { x: 58, w: 12.0, lbl: '+12\' AFT' }],
         cabW: 82, cabH: 72, usableCab: 46.5, layout: '1+2', maxPax: 57, exitsDesc: 'L1/R1 + 1×III',
         mtow: 51500, oew: 30200, range: 1620, mach: 0.80, engines: '2× HTF7500E-C (8.1k)', engCount: 2, thrustEa: 8100,
-        note: 'Flat-floor FBW 1+2 ERJ-145 successor based on the Praetor 600 (ventral canoe deleted, leading-edge droops added) for 50–57 pax.'
+        note: 'Stretched commercial regional derivative of the Praetor 600 with fly-by-wire controls, ventral tank deleted, and leading-edge droops.'
       },
 
       // --- LEGACY & ADDITIONAL VIP DONOR BASELINES (5) ---
@@ -1032,7 +1018,7 @@
         nacX: 62.2, nacOD: 4.5, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 87, cabH: 73, usableCab: 31.0, layout: '1+1', maxPax: 16, exitsDesc: 'L1 + Type IV',
         mtow: 74600, oew: 35500, range: 4220, mach: 0.80, engines: '2× RR Tay 611-8 (13.85k)', engCount: 2, thrustEa: 13850,
-        note: 'Long-range large-cabin VIP donor for the Gulfstream IV-C, IV-SP-C, and IV-LC (G4500).'
+        note: 'Large-cabin Gulfstream business jet; serves as the baseline for the IV-C, IV-SP-C, and IV-LC (G4500).'
       },
       {
         id: 'G550', name: 'Gulfstream G550 (VIP)', family: 'vip', eis: 2003, isVip: true, isUnderwing: false, raisedFloor: false,
@@ -1043,7 +1029,7 @@
         nacX: 67.2, nacOD: 4.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 87, cabH: 73, usableCab: 43.9, layout: '1+1', maxPax: 19, exitsDesc: 'L1 + Type IV',
         mtow: 91000, oew: 48300, range: 6750, mach: 0.85, engines: '2× RR BR710-C4-11 (15.4k)', engCount: 2, thrustEa: 15385,
-        note: 'Ultra-long-range VIP donor with PlaneView cockpit, supplying the baseline for the G5500 and G5700.'
+        note: 'Ultra-long-range Gulfstream business jet with PlaneView avionics; serves as the baseline for the G5500 and G5700.'
       },
       {
         id: 'G280', name: 'Gulfstream G280 (VIP)', family: 'vip', eis: 2012, isVip: true, isUnderwing: false, raisedFloor: false,
@@ -1054,29 +1040,29 @@
         nacX: 46.2, nacOD: 4.2, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 83, cabH: 73, usableCab: 25.8, layout: '1+1', maxPax: 10, exitsDesc: 'L1 + Type IV',
         mtow: 39600, oew: 24150, range: 3600, mach: 0.80, engines: '2× HTF7250G (7.62k)', engCount: 2, thrustEa: 7624,
-        note: 'Super-midsize Gulfstream VIP donor (manufactured under contract by IAI) serving as the baseline for the G2800.'
+        note: 'Super-midsize Gulfstream business jet (airframe built under contract by IAI); serves as the baseline for the G2800.'
       },
       {
         id: 'F900EX', name: 'Dassault Falcon 900EX (VIP)', family: 'vip', eis: 1996, isVip: true, isUnderwing: false, raisedFloor: false,
         len: 66.3, tailOverhang: 4.5, span: 63.4, fusH: 8.20, fusW: 8.20, gearH: 3.6, finAboveCrown: 13.5,
         noseProfile: 'falcon_8x', noseLen: 13.4, tailLen: 17.5, tailType: 'trijet-cruciform', finRoot: 13.6, finTip: 6.2, finSweep: 38, hStabSpan: 27.5,
         winStyle: 'falcon_8x', l1X: 16.0, startX: 20.0, pitch: 2.38, doorW: 2.40, chain: 'L1,' + repW(10),
-        wingCenter: 34.2, wingRootChord: 15.2, wingTipChord: 3.8, wingSweep: 29, wingtips: 'winglet', wArea: 527,
+        wingCenter: 34.2, wingRootChord: 15.2, wingTipChord: 3.8, wingSweep: 29, wingtips: 'none', wArea: 527,
         nacX: 46.8, nacOD: 3.8, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 92, cabH: 74, usableCab: 33.2, layout: '1+1', maxPax: 14, exitsDesc: 'L1 + Type IV',
         mtow: 48300, oew: 24500, range: 4500, mach: 0.80, engines: '3× TFE731-60 (5.0k)', engCount: 3, thrustEa: 5000,
-        note: 'Large-cabin trijet VIP donor for the stretched Falcon 9000.'
+        note: 'Large-cabin Dassault trijet business jet; serves as the baseline for the Falcon 9000EX EASy.'
       },
       {
         id: 'F2000EX', name: 'Dassault Falcon 2000EX (VIP)', family: 'vip', eis: 2003, isVip: true, isUnderwing: false, raisedFloor: false,
         len: 66.3, tailOverhang: 4.3, span: 63.4, fusH: 8.20, fusW: 8.20, gearH: 3.6, finAboveCrown: 12.8,
         noseProfile: 'falcon_8x', noseLen: 13.4, tailLen: 17.0, tailType: 'cruciform', finRoot: 13.0, finTip: 6.0, finSweep: 38, hStabSpan: 27.5,
         winStyle: 'falcon_8x', l1X: 16.0, startX: 20.0, pitch: 2.38, doorW: 2.40, chain: 'L1,' + repW(10),
-        wingCenter: 34.2, wingRootChord: 15.2, wingTipChord: 3.8, wingSweep: 29, wingtips: 'winglet', wArea: 527,
+        wingCenter: 34.2, wingRootChord: 15.2, wingTipChord: 3.8, wingSweep: 29, wingtips: 'none', wArea: 527,
         nacX: 46.8, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 92, cabH: 74, usableCab: 26.2, layout: '1+1', maxPax: 10, exitsDesc: 'L1 + Type IV',
         mtow: 41300, oew: 23700, range: 3800, mach: 0.80, engines: '2× PW308C (7.0k)', engCount: 2, thrustEa: 7000,
-        note: 'Twin-engine VIP donor derived from the Falcon 900, serving as the baseline for the Falcon 4000.'
+        note: 'Twin-engine Dassault business jet derived from the Falcon 900; serves as the baseline for the Falcon 4000.'
       },
 
       // --- REAL-WORLD & PROPOSED BENCHMARKS (29) ---
@@ -1089,7 +1075,7 @@
         nacX: 29.0, nacOD: 3.4, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 86, cabH: 74, usableCab: 33.9, layout: '1+2', maxPax: 32, exitsDesc: 'L1/R1 + 1×III',
         mtow: 34524, oew: 20767, range: 740, mach: 0.66, engines: '2× PW306B (6.05k)', engCount: 2, thrustEa: 6050,
-        note: 'High-wing 32-seat jet conversion of the Dornier 328 turboprop with short-field capability and high unit cost.'
+        note: 'High-wing regional jet derivative of the Dornier 328 turboprop.'
       },
       {
         id: 'BAE146', name: 'BAe 146-100 / Avro RJ70', family: 'benchmark', eis: 1983, isVip: false, isUnderwing: true, isHighWing: true, raisedFloor: false,
@@ -1100,7 +1086,7 @@
         nacX: 34.8, nacOD: 3.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 135, cabH: 79, usableCab: 50.6, layout: '2+3', maxPax: 82, exitsDesc: 'L1/R1 + L2/R2',
         mtow: 84000, oew: 51300, range: 1600, mach: 0.73, engines: '4× ALF 502R-5 (6.97k)', engCount: 4, thrustEa: 6970,
-        note: 'High-wing four-engine STOL regional jet (London City legend) with a 135" 5-abreast cabin, T-tail, and rear clamshell airbrake. High 4-engine maintenance cost killed it against 2000s twins.'
+        note: 'Short-fuselage high-wing four-engine STOL regional airliner with rear clamshell airbrake.'
       },
       {
         id: 'BAE146_2', name: 'BAe 146-200 / Avro RJ85', family: 'benchmark', eis: 1987, isVip: false, isUnderwing: true, isHighWing: true, raisedFloor: false,
@@ -1111,7 +1097,7 @@
         nacX: 38.8, nacOD: 3.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 135, cabH: 79, usableCab: 58.4, layout: '2+3', maxPax: 112, exitsDesc: 'L1/R1 + L2/R2',
         mtow: 93000, oew: 52640, range: 1570, mach: 0.73, engines: '4× ALF 502R-5 (6.97k)', engCount: 4, thrustEa: 6970,
-        note: 'Mid-length high-wing 5-abreast regional quadjet (85–112 pax) and the best-selling BAe 146/Avro RJ variant.'
+        note: 'Mid-length high-wing four-engine STOL regional airliner (Avro RJ85 equivalent).'
       },
       {
         id: 'BAE146_3', name: 'BAe 146-300 / Avro RJ100', family: 'benchmark', eis: 1988, isVip: false, isUnderwing: true, isHighWing: true, raisedFloor: false,
@@ -1122,7 +1108,7 @@
         nacX: 42.8, nacOD: 3.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 135, cabH: 79, usableCab: 66.2, layout: '2+3', maxPax: 128, exitsDesc: 'L1/R1 + L2/R2',
         mtow: 97500, oew: 54700, range: 1520, mach: 0.73, engines: '4× ALF 502R-5 (6.97k)', engCount: 4, thrustEa: 6970,
-        note: 'Longest high-wing 5-abreast BAe 146/Avro RJ stretch (95–128 pax).'
+        note: 'Longest-fuselage high-wing four-engine STOL regional airliner (Avro RJ100 equivalent).'
       },
       {
         id: 'F70', name: 'Fokker 70', family: 'benchmark', eis: 1994, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1133,7 +1119,7 @@
         nacX: 74.2, nacOD: 4.5, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 122, cabH: 79, usableCab: 52.0, layout: '2+3', maxPax: 80, exitsDesc: 'L1/R1 + 1×III',
         mtow: 83775, oew: 50000, range: 1840, mach: 0.77, engines: '2× RR Tay 620-15 (13.85k)', engCount: 2, thrustEa: 13850,
-        note: 'Dutch 70-to-80 seat 2+3 regional airliner sharing the RR Tay core with the Gulfstream IV-C/G4500. Beloved by European operators for its wide cabin and reliability until Fokker\'s 1996 bankruptcy.'
+        note: 'Shortened regional airliner derivative of the Fokker 100.'
       },
       {
         id: 'F100', name: 'Fokker 100', family: 'benchmark', eis: 1988, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1144,7 +1130,7 @@
         nacX: 89.2, nacOD: 4.6, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 122, cabH: 79, usableCab: 67.2, layout: '2+3', maxPax: 122, exitsDesc: 'L1/R1 + 2×III',
         mtow: 101000, oew: 54100, range: 1710, mach: 0.77, engines: '2× RR Tay 650-15 (15.1k)', engCount: 2, thrustEa: 15100,
-        note: '100-to-122 seat 2+3 Dutch regional airliner pairing the RR Tay 650 with a roomy 122" cabin.'
+        note: 'Medium-range regional airliner developed from the Fokker F28 Fellowship.'
       },
       {
         id: 'CRJ100', name: 'Bombardier CRJ100', family: 'benchmark', eis: 1992, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1155,7 +1141,7 @@
         nacX: 63.5, nacOD: 4.2, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 99, cabH: 73, usableCab: 35.5, layout: '2+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
         mtow: 53000, oew: 30200, range: 1650, mach: 0.78, engines: '2× CF34-3A1 (8.73k)', engCount: 2, thrustEa: 8729,
-        note: 'Original 50-seat Challenger-derived regional jet with CF34-3A1 engines; launched the modern RJ era.'
+        note: 'Original commercial regional jet derivative of the Canadair Challenger 600.'
       },
       {
         id: 'CRJ200', name: 'Bombardier CRJ200', family: 'benchmark', eis: 1996, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1166,7 +1152,7 @@
         nacX: 63.5, nacOD: 4.2, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 99, cabH: 73, usableCab: 35.5, layout: '2+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
         mtow: 53000, oew: 30500, range: 1700, mach: 0.78, engines: '2× CF34-3B1 (8.73k)', engCount: 2, thrustEa: 8729,
-        note: 'Classic 50-seat 2+2 T-tail regional benchmark (81.4\' fuselage / 87.8\' overall) with rounded Challenger radome and crisp ~38° windshield break.'
+        note: 'Updated CRJ100 equipped with improved CF34-3B1 turbofans.'
       },
       {
         id: 'ERJ135', name: 'Embraer ERJ-135LR', family: 'benchmark', eis: 1999, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1177,7 +1163,7 @@
         nacX: 62.0, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 83, cabH: 72, usableCab: 33.8, layout: '1+2', maxPax: 37, exitsDesc: 'L1/R1 + 1×III',
         mtow: 44092, oew: 25355, range: 1750, mach: 0.78, engines: '2× AE 3007A1/3 (7.58k)', engCount: 2, thrustEa: 7580,
-        note: '37-seat shrunk ERJ-145 derivative (80.2\' fuselage / 86.4\' overall) targeting thin regional routes and turboprop replacement—direct competitor to the Gulfstream IV-C.'
+        note: 'Shortened regional jet derivative of the Embraer ERJ-145.'
       },
       {
         id: 'ERJ140', name: 'Embraer ERJ-140LR', family: 'benchmark', eis: 2001, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1188,7 +1174,7 @@
         nacX: 68.8, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 83, cabH: 72, usableCab: 39.8, layout: '1+2', maxPax: 44, exitsDesc: 'L1/R1 + 1×III',
         mtow: 46517, oew: 26032, range: 1650, mach: 0.78, engines: '2× AE 3007A1/3 (7.58k)', engCount: 2, thrustEa: 7580,
-        note: '44-seat US scope-clause ERJ-145 shrink (87.1\' fuselage / 93.3\' overall) built primarily for American Eagle—the exact 44-seat rival that crushed the Falcon 4000.'
+        note: 'Intermediate-length regional jet derivative of the Embraer ERJ-145.'
       },
       {
         id: 'ERJ145XR', name: 'Embraer ERJ-145XR', family: 'benchmark', eis: 2002, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1199,7 +1185,7 @@
         nacX: 73.5, nacOD: 4.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 83, cabH: 72, usableCab: 44.5, layout: '1+2', maxPax: 50, exitsDesc: 'L1/R1 + 1×III',
         mtow: 53100, oew: 27758, range: 2000, mach: 0.78, engines: '2× AE 3007A1E (8.92k)', engCount: 2, thrustEa: 8917,
-        note: 'Extended-range 50-seat 1+2 benchmark with 2,000 nm range.'
+        note: 'Extended-range variant of the Embraer ERJ-145 with winglets, ventral tank, and uprated engines.'
       },
       {
         id: 'CRJ700', name: 'Bombardier CRJ700', family: 'benchmark', eis: 2001, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1210,7 +1196,7 @@
         nacX: 77.5, nacOD: 4.7, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 100.5, cabH: 74, usableCab: 47.5, layout: '2+2', maxPax: 70, exitsDesc: 'L1/R1 + 2×III',
         mtow: 75000, oew: 44245, range: 1378, mach: 0.80, engines: '2× CF34-8C1 (13.79k)', engCount: 2, thrustEa: 13790,
-        note: 'Clean-sheet 70-seat 2+2 CRJ stretch with leading-edge slats and lowered cabin floor—the direct 2000s competitor that undercut the G5700 and Falcon 70X on weight and trip cost.'
+        note: 'Stretched CRJ derivative featuring a lengthened wing with leading-edge slats and a lowered cabin floor.'
       },
       {
         id: 'CRJ900', name: 'Bombardier CRJ900', family: 'benchmark', eis: 2003, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1221,7 +1207,7 @@
         nacX: 88.8, nacOD: 4.8, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 100.5, cabH: 74, usableCab: 57.5, layout: '2+2', maxPax: 90, exitsDesc: 'L1/R1 + 2×III',
         mtow: 84500, oew: 48160, range: 1550, mach: 0.80, engines: '2× CF34-8C5 (14.5k)', engCount: 2, thrustEa: 14510,
-        note: '76-to-90 seat regional benchmark with dual overwing Type III exits.'
+        note: 'Further-stretched derivative of the CRJ700 with uprated CF34-8C5 engines.'
       },
       {
         id: 'CRJ1000', name: 'Bombardier CRJ1000', family: 'benchmark', eis: 2010, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1232,7 +1218,7 @@
         nacX: 98.2, nacOD: 4.8, ventralCanoe: false, tailSkid: true, stretchPlugs: null,
         cabW: 100.5, cabH: 74, usableCab: 67.0, layout: '2+2', maxPax: 104, exitsDesc: 'L1/R1 + 2×III',
         mtow: 91800, oew: 51100, range: 1620, mach: 0.80, engines: '2× CF34-8C5A1 (14.5k)', engCount: 2, thrustEa: 14510,
-        note: 'Final and longest CRJ stretch (97–104 seats in 2+2), exceeding US 86,000 lb scope limits.'
+        note: 'Longest-fuselage variant of the Bombardier CRJ family.'
       },
       {
         id: 'C909', name: 'Comac C909 (ARJ21)', family: 'benchmark', eis: 2016, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1243,7 +1229,7 @@
         nacX: 79.8, nacOD: 5.1, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 124, cabH: 80, usableCab: 55.0, layout: '2+3', maxPax: 97, exitsDesc: 'L1/R1 + 2×III + Tailcone',
         mtow: 95900, oew: 55000, range: 2000, mach: 0.78, engines: '2× CF34-10A (18.5k)', engCount: 2, thrustEa: 18500,
-        note: 'Chinese 78–97 seat regional jet using a DC-9/MD-80 derived 5-abreast fuselage with CF34-10A engines.'
+        note: 'Chinese regional airliner built on a DC-9/MD-80 derived fuselage cross-section.'
       },
       {
         id: 'E170', name: 'Embraer E170', family: 'benchmark', eis: 2004, isVip: false, isUnderwing: true, raisedFloor: false,
@@ -1254,10 +1240,10 @@
         nacX: 35.8, nacOD: 5.5, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 108, cabH: 79, usableCab: 49.2, layout: '2+2', maxPax: 78, exitsDesc: 'L1/R1 + 1×III + L2/R2',
         mtow: 82012, oew: 46606, range: 2150, mach: 0.78, engines: '2× CF34-8E (14.2k)', engCount: 2, thrustEa: 14200,
-        note: 'First E-Jet (66–78 seats in 2+2); its wide double-bubble cabin undercut the G5700 in the mid-2000s.'
+        note: 'Base member of the Embraer E-Jet family with an underwing-engine double-bubble fuselage.'
       },
       {
-        id: 'E175', name: 'Embraer E175-E1 (SC)', family: 'benchmark', eis: 2005, isVip: false, isUnderwing: true, raisedFloor: false,
+        id: 'E175', name: 'Embraer E175-E1', family: 'benchmark', eis: 2005, isVip: false, isUnderwing: true, raisedFloor: false,
         len: 103.9, tailOverhang: 1.2, span: 94.0, fusH: 11.00, fusW: 9.90, gearH: 6.2, finAboveCrown: 15.5,
         noseProfile: 'e195_e2', noseLen: 15.6, tailLen: 22.0, tailType: 'conventional', finRoot: 16.0, finTip: 6.2, finSweep: 36, hStabSpan: 32.8,
         winStyle: 'airliner_lg', l1X: 17.8, startX: 22.0, pitch: 2.48, doorW: 2.60, chain: 'L1,' + repW(9) + ',E,' + repW(13) + ',L2',
@@ -1265,7 +1251,7 @@
         nacX: 38.2, nacOD: 5.5, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 108, cabH: 79, usableCab: 55.0, layout: '2+2', maxPax: 88, exitsDesc: 'L1/R1 + 1×III + L2/R2',
         mtow: 85517, oew: 48300, range: 1900, mach: 0.78, engines: '2× CF34-8E (14.5k)', engCount: 2, thrustEa: 14510,
-        note: 'Undisputed US 76-seat scope-clause incumbent (Enhanced angled-winglet SC variant at 85,517 lb MTOW). Aging CF34 engines, but paid-off tooling and wide 108" double-bubble cabin.'
+        note: 'Stretched E170 with extended wingtips designed to comply with US 76-seat regional weight limits.'
       },
       {
         id: 'E175E2', name: 'Embraer E175-E2 (Paused)', family: 'benchmark', eis: 2028, isVip: false, isUnderwing: true, raisedFloor: false,
@@ -1276,7 +1262,7 @@
         nacX: 39.2, nacOD: 6.3, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 108, cabH: 79, usableCab: 57.5, layout: '2+2', maxPax: 90, exitsDesc: 'L1/R1 + 1×III + L2/R2',
         mtow: 98326, oew: 57761, range: 2010, mach: 0.80, engines: '2× PW1715G (15.0k)', engCount: 2, thrustEa: 15000,
-        note: 'GTF-powered E175 successor paused because its 98,326 lb MTOW exceeds the US 86,000 lb scope-clause cap.'
+        note: 'Geared-turbofan re-engined derivative of the E175; program paused due to US regional weight limits.'
       },
       {
         id: 'E190E1', name: 'Embraer E190-E1', family: 'benchmark', eis: 2005, isVip: false, isUnderwing: true, raisedFloor: false,
@@ -1287,7 +1273,7 @@
         nacX: 45.2, nacOD: 5.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 108, cabH: 79, usableCab: 69.0, layout: '2+2', maxPax: 114, exitsDesc: 'L1/R1 + 2×III + L2/R2',
         mtow: 114199, oew: 61862, range: 2450, mach: 0.78, engines: '2× CF34-10E (18.5k)', engCount: 2, thrustEa: 18500,
-        note: 'First-generation 96–114 seat E-Jet powered by CF34-10E engines.'
+        note: 'Stretched, larger-wing member of the first-generation Embraer E-Jet family.'
       },
       {
         id: 'E190E2', name: 'Embraer E190-E2', family: 'benchmark', eis: 2018, isVip: false, isUnderwing: true, raisedFloor: false,
@@ -1297,8 +1283,8 @@
         wingCenter: 52.5, wingRootChord: 19.5, wingTipChord: 3.6, wingSweep: 26, wingtips: 'raked', wArea: 1109,
         nacX: 45.0, nacOD: 7.25, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 108, cabH: 79, usableCab: 69.0, layout: '2+2', maxPax: 114, exitsDesc: 'L1/R1 + 2×III + L2/R2',
-        mtow: 124340, oew: 77380, range: 2850, mach: 0.80, engines: '2× PW1900G (22.0k)', engCount: 2, thrustEa: 22000,
-        note: 'GTF-powered 96–114 seat E-Jet E2; direct rival to the G7500 and Falcon 100X.'
+        mtow: 124340, oew: 72750, range: 2850, mach: 0.80, engines: '2× PW1900G (22.0k)', engCount: 2, thrustEa: 22000,
+        note: 'Geared-turbofan re-engined E190 with a new high-aspect-ratio wing and fly-by-wire controls.'
       },
       {
         id: 'E195E1', name: 'Embraer E195-E1', family: 'benchmark', eis: 2006, isVip: false, isUnderwing: true, raisedFloor: false,
@@ -1309,7 +1295,7 @@
         nacX: 49.0, nacOD: 5.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 108, cabH: 79, usableCab: 76.5, layout: '2+2', maxPax: 124, exitsDesc: 'L1/R1 + 2×III + L2/R2',
         mtow: 115280, oew: 63868, range: 2300, mach: 0.78, engines: '2× CF34-10E (18.5k)', engCount: 2, thrustEa: 18500,
-        note: 'First-generation stretched E-Jet seating 108–124 passengers in 2+2.'
+        note: 'Longest member of the first-generation Embraer E-Jet family.'
       },
       {
         id: 'B736', name: 'Boeing 737-600', family: 'benchmark', eis: 1998, isVip: false, isUnderwing: true, raisedFloor: false,
@@ -1320,7 +1306,7 @@
         nacX: 37.8, nacOD: 6.5, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 139, cabH: 84, usableCab: 57.5, layout: '3+3', maxPax: 132, exitsDesc: 'L1/R1 + 1×III + L2/R2',
         mtow: 144500, oew: 80200, range: 3225, mach: 0.78, engines: '2× CFM56-7B22 (22.7k)', engCount: 2, thrustEa: 22700,
-        note: 'Shrunk 737 Next Generation (108–132 pax 3+3); heavy empty weight and operating cost limited orders to 69 aircraft.'
+        note: 'Shortest-fuselage variant of the Boeing 737 Next Generation family.'
       },
       {
         id: 'A318', name: 'Airbus A318', family: 'benchmark', eis: 2003, isVip: false, isUnderwing: true, raisedFloor: false,
@@ -1331,7 +1317,7 @@
         nacX: 38.0, nacOD: 6.6, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 146, cabH: 87, usableCab: 57.5, layout: '3+3', maxPax: 132, exitsDesc: 'L1/R1 + 1×III + L2/R2',
         mtow: 150000, oew: 87080, range: 3100, mach: 0.78, engines: '2× CFM56-5B (23.8k)', engCount: 2, thrustEa: 23800,
-        note: 'Shrunk A320 (107–132 pax 3+3) with a tall vertical fin for directional stability; only 80 built due to poor seat-mile economics.'
+        note: 'Shortest-fuselage variant of the Airbus A320 family, fitted with a taller vertical stabilizer.'
       },
       {
         id: 'B717_BGW', name: 'Boeing 717-200 (BGW)', family: 'benchmark', eis: 1999, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1342,7 +1328,7 @@
         nacX: 90.0, nacOD: 5.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 124, cabH: 81, usableCab: 65.0, layout: '2+3', maxPax: 134, exitsDesc: 'L1/R1 + 2×III + Tailcone',
         mtow: 110000, oew: 67500, range: 1430, mach: 0.77, engines: '2× RR BR715-A1-30 (18.5k)', engCount: 2, thrustEa: 18500,
-        note: 'Basic Gross Weight DC-9/MD-95 regional workhorse (106–134 pax 2+3) powered by Rolls-Royce BR715 engines, predecessor to the BR700/Pearl family.'
+        note: 'Basic Gross Weight variant of the Boeing 717-200 (originally developed as the McDonnell Douglas MD-95).'
       },
       {
         id: 'B717_HGW', name: 'Boeing 717-200 (HGW)', family: 'benchmark', eis: 2000, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1353,7 +1339,7 @@
         nacX: 90.0, nacOD: 5.9, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 124, cabH: 81, usableCab: 65.0, layout: '2+3', maxPax: 134, exitsDesc: 'L1/R1 + 2×III + Tailcone',
         mtow: 121000, oew: 69500, range: 2060, mach: 0.77, engines: '2× RR BR715-C1-30 (21.0k)', engCount: 2, thrustEa: 21000,
-        note: 'High Gross Weight 717-200 with 730-gal auxiliary lower-hold tanks and 21,000 lbf BR715-C1-30s for 2,060 nm range.'
+        note: 'High Gross Weight Boeing 717-200 fitted with auxiliary fuel tanks and uprated engines.'
       },
       {
         id: 'B717_300X', name: 'Boeing 717-300X (Proposed)', family: 'benchmark', eis: 2006, isVip: false, isUnderwing: false, raisedFloor: false,
@@ -1364,7 +1350,7 @@
         nacX: 104.2, nacOD: 5.9, ventralCanoe: false, tailSkid: false, stretchPlugs: [{ x: 30, w: 7.9, lbl: '+7.9\' FWD' }, { x: 82, w: 6.3, lbl: '+6.3\' AFT' }],
         cabW: 124, cabH: 81, usableCab: 74.5, layout: '2+3', maxPax: 145, exitsDesc: 'L1/R1 + 2×III + Aft-L2 + Tailcone',
         mtow: 128000, oew: 74000, range: 1610, mach: 0.77, engines: '2× RR BR715-C1-30 (21.0k)', engCount: 2, thrustEa: 21000,
-        note: 'Unbuilt +9-frame (+14.3\') stretch on the 1,001 ft² DC-9 wing with an asymmetric aft-left service/exit door; short-haul 130–145 seat workhorse limited by wing loading to 1,610 nm.'
+        note: 'Proposed stretched derivative of the Boeing 717-200; never built.'
       },
       {
         id: 'E195E2', name: 'Embraer E195-E2', family: 'benchmark', eis: 2019, isVip: false, isUnderwing: true, raisedFloor: false,
@@ -1375,7 +1361,7 @@
         nacX: 53.5, nacOD: 7.25, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 108, cabH: 79, usableCab: 86.0, layout: '2+2', maxPax: 146, exitsDesc: 'L1/R1 + 2×III + L2/R2',
         mtow: 135600, oew: 78705, range: 3000, mach: 0.82, engines: '2× PW1923G (24.1k)', engCount: 2, thrustEa: 24100,
-        note: 'Modern underwing GTF narrowbody benchmark with tall double-bubble airliner nose, long upswept tailcone, deep underfloor cargo hold, and 3,000 nm range.'
+        note: 'Longest member of the Embraer E-Jet E2 family with a high-aspect-ratio wing and geared turbofans.'
       },
       {
         id: 'A220_100', name: 'Airbus A220-100', family: 'benchmark', eis: 2016, isVip: false, isUnderwing: true, raisedFloor: false,
@@ -1386,7 +1372,7 @@
         nacX: 43.2, nacOD: 7.25, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 129, cabH: 84, usableCab: 65.5, layout: '2+3', maxPax: 135, exitsDesc: 'L1/R1 + 1×III + L2/R2',
         mtow: 139100, oew: 71000, range: 3600, mach: 0.82, engines: '2× PW1524G (23.3k)', engCount: 2, thrustEa: 23300,
-        note: 'Clean-sheet 108–135 seat 5-abreast benchmark with carbon wing and 3,600 nm range.'
+        note: 'Base member of the Airbus A220 (formerly Bombardier CS100) narrowbody family with a carbon-fiber wing.'
       },
       {
         id: 'A220_300', name: 'Airbus A220-300', family: 'benchmark', eis: 2016, isVip: false, isUnderwing: true, raisedFloor: false,
@@ -1397,7 +1383,7 @@
         nacX: 48.2, nacOD: 7.25, ventralCanoe: false, tailSkid: false, stretchPlugs: null,
         cabW: 129, cabH: 84, usableCab: 77.5, layout: '2+3', maxPax: 160, exitsDesc: 'L1/R1 + 2×III + L2/R2',
         mtow: 156300, oew: 81750, range: 3400, mach: 0.82, engines: '2× PW1524G (24.4k)', engCount: 2, thrustEa: 24400,
-        note: '5-abreast (2+3) clean-sheet carbon-wing benchmark with continuous dolphin nose, dark bandit-mask flight deck, bulk-loaded underfloor holds, and 3,400 nm range.'
+        note: 'Stretched member of the Airbus A220 (formerly Bombardier CS300) narrowbody family with a carbon-fiber wing.'
       }
     ];
 
@@ -1410,7 +1396,8 @@
       G700:     [0.85, 0.90, 0.925], G7000:    [0.85, 0.90, 0.925],
       G7000ER:  [0.85, 0.90, 0.925], G7500:    [0.85, 0.90, 0.925],
       G9000:    [0.78, 0.82, 0.85],  G9500:    [0.78, 0.82, 0.85],
-      F9000:    [0.75, 0.84, 0.87],  F4000:    [0.80, 0.83, 0.862],
+      F9000:    [0.75, 0.84, 0.87],  F9000EX:  [0.75, 0.84, 0.87],
+      F4000:    [0.80, 0.83, 0.862],
       F70X_TRI: [0.80, 0.85, 0.90],  F6X:      [0.85, 0.88, 0.90],
       F60X:     [0.85, 0.88, 0.90],  F75X:     [0.85, 0.88, 0.90],
       F8X:      [0.80, 0.85, 0.90],  F80X:     [0.80, 0.85, 0.90],
@@ -1440,14 +1427,13 @@
 
     const QUICK_PRESETS = [
       { id: 'fvg', label: 'Modern Falcon vs Gulfstream', ids: ['G2800','G6000','G7000','G7500','G9500','F60X','F75X','F100X','F130XER'] },
-      { id: 'legacy', label: '1990s–2000s Era', ids: ['GIVC','GIVLC','G5500','G5700','F9000','F4000','F70X_TRI','BAE146','F70','ERJ135','ERJ140','ERJ145XR','CRJ200','CRJ700'] },
+      { id: 'legacy', label: '1990s–2000s Era', ids: ['GIVC','GIVLC','G5500','G5700','F9000','F9000EX','F4000','F70X_TRI','BAE146','F70','ERJ135','ERJ140','ERJ145XR','CRJ200','CRJ700'] },
       { id: 'seat50', label: '50-Seat Market', ids: ['ERJ550','G2800','G6000','F60X','CRJ200','ERJ145XR'] },
-      { id: 'scope76', label: '76-Seat US Scope', ids: ['G7000','F75X','E175','CRJ700','CRJ900','G5700'] },
+      { id: 'scope76', label: '76-Seat US Scope', ids: ['G7000','F75X','E170','E175','CRJ700','CRJ900'] },
       { id: 'gulfstream', label: 'All Gulfstream RJs', ids: ['GIVC','GIVLC','G5500','G5700','G2800','G6000','G6000ER','G7000','G7000ER','G7500','G9000','G9500'] },
-      { id: 'falcon', label: 'All Dassault Falcon RJs', ids: ['F9000','F4000','F70X_TRI','F60X','F75X','F80X','F100X','F130X','F130XER'] },
+      { id: 'falcon', label: 'All Dassault Falcon RJs', ids: ['F9000','F9000EX','F4000','F70X_TRI','F60X','F75X','F80X','F100X','F130X','F130XER'] },
       { id: 'heavy', label: '100–145 Seat Stretches', ids: ['G7500','G9000','G9500','F100X','F130X','F130XER','B717_BGW','B717_HGW','B717_300X','E190E2','E195E2','A220_100','A220_300'] },
-      { id: 'noses9', label: 'Mixed Fleet Showcase', ids: ['G7000','F60X','F80X','F130XER','ERJ550','ERJ145XR','CRJ900','E195E2','A220_300'] },
-      { id: 'all', label: 'All 64 Aircraft', ids: FLEET.map(a => a.id) }
+      { id: 'all', label: 'All 65 Aircraft', ids: FLEET.map(a => a.id) }
     ];
 
     const GHOST_PRESETS = [
@@ -1468,7 +1454,7 @@
     // =========================================================================
     const state = {
       view: 'side',
-      theme: 'aeroCadDark',
+      theme: 'darkBlue',
       activePreset: 'fvg',
       activeIds: new Set(QUICK_PRESETS[0].ids),
       align: 'nose',
@@ -1477,6 +1463,8 @@
       premPitchF: 42,
       cabinClass: 'Y',
       cabinSplit: 25,
+      stageNm: 500,
+      fuelPrice: 2.80,
       zoom: 7.4,
       selectedId: 'G7000',
       compareA: 'G7500',
@@ -1489,6 +1477,7 @@
       analyticsTab: 'matrix',
       sortKey: 'len',
       sortAsc: false,
+      orderSource: 'matrix',
       rankMetric: 'range',
       layers: {
         datumGuides: true,
@@ -1502,7 +1491,168 @@
     };
 
     function getById(id) { return FLEET.find(a => a.id === id) || FLEET[0]; }
+    const LOWER_BETTER_KEYS = new Set(['casm', 'cashCasm', 'blockFuel', 'fuelPerPax', 'tripCost']);
+
+    function getBaseTSFC(eng) {
+      if (/PW15|PW19/.test(eng)) return 0.515;
+      if (/PW17/.test(eng)) return 0.532;
+      if (/Pearl/.test(eng)) return 0.555;
+      if (/PW81/.test(eng)) return 0.572;
+      if (/CFM56/.test(eng)) return 0.612;
+      if (/BR715/.test(eng)) return 0.635;
+      if (/CF34-10/.test(eng)) return 0.632;
+      if (/HTF7/.test(eng)) return 0.630;
+      if (/BR710/.test(eng)) return 0.648;
+      if (/CF34-8/.test(eng)) return 0.658;
+      if (/AE 3007/.test(eng)) return 0.655;
+      if (/TFE731-60/.test(eng)) return 0.660;
+      if (/PW306|PW307|PW308/.test(eng)) return 0.668;
+      if (/CF34-3B/.test(eng)) return 0.690;
+      if (/ALF 502/.test(eng)) return 0.690;
+      if (/CF34-3A/.test(eng)) return 0.708;
+      if (/TFE731-5/.test(eng)) return 0.710;
+      if (/Tay/.test(eng)) return 0.722;
+      return 0.64;
+    }
+
+    function calcEconomics(ac, stageOverride, fuelOverride) {
+      const stageNm = stageOverride || state.stageNm;
+      const fuelGalPrice = fuelOverride || state.fuelPrice;
+      const pax = Math.max(1, calcPax(ac));
+
+      // 1. Installed TSFC (core family + small-core Reynolds/bleed penalty + trijet S-duct recovery loss)
+      const coreScale = Math.pow(15000 / Math.max(4500, Math.min(22000, ac.thrustEa)), 0.045);
+      const sDuctPen = ac.tailType === 'trijet-cruciform' ? 1.018 : 1.0;
+      const tsfc = getBaseTSFC(ac.engines) * coreScale * sDuctPen;
+
+      // 2. Wetted-area drag polar & cruise L/D
+      const [lrc, hsc] = getSpeeds(ac);
+      const mCr = Math.min(hsc, lrc + 0.02);
+      const V = mCr * 573.6;
+      const fusL = calcFusLen(ac);
+      const dAvg = (ac.fusW + ac.fusH) / 2;
+      const sWetFus = Math.PI * dAvg * fusL * 0.84;
+      const sWetWing = 2.05 * Math.max(120, ac.wArea - ac.fusW * ac.wingRootChord * 0.70);
+      const sWetTail = ac.wArea * (ac.tailType === 'conventional' ? 0.35 : 0.40);
+      const nacL = ac.nacOD * (ac.nacOD >= 7.0 ? 1.95 : 2.28);
+      const sWetNac = ac.engCount * Math.PI * ac.nacOD * nacL * (ac.tailType === 'trijet-cruciform' ? 1.26 : 1.18);
+      const sWet = sWetFus + sWetWing + sWetTail + sWetNac;
+
+      const mac = ac.wArea / ac.span;
+      const reScale = Math.pow(10.0 / Math.max(5.5, mac), 0.14);
+      let cfe = (ac.eis >= 2016 ? 0.00315 : (ac.eis >= 2001 ? 0.00340 : 0.00360)) * reScale;
+      if (ac.isHighWing) cfe += 0.00040;
+      const cd0 = cfe * (sWet / ac.wArea);
+
+      const ar = (ac.span * ac.span) / ac.wArea;
+      const wlFactor = (ac.wingtips === 'sharklet' || ac.wingtips === 'blended') ? 1.06 : (ac.wingtips !== 'none' ? 1.03 : 1.00);
+      const oswald = (ac.eis >= 2015 ? 0.82 : 0.78) * (ac.engCount >= 3 ? 0.95 : 1.0);
+      const k = 1 / (Math.PI * ar * wlFactor * oswald);
+      const ldMax = 1 / (2 * Math.sqrt(cd0 * k));
+
+      const zfw = ac.oew + pax * 215;
+      const wlZfw = zfw / ac.wArea;
+      const wlEff = wlZfw < 65 ? 0.87 : (wlZfw < 82 ? 0.90 : 0.925);
+      const ldCruise = ldMax * wlEff;
+
+      // 3. Breguet mission fuel integration (45-min IFR reserve carried + SID/STAR airway routing + taxi + climb)
+      const totThrust = ac.engCount * ac.thrustEa;
+      const resFuel = 0.75 * tsfc * (zfw / ldCruise);
+      const landW = zfw + resFuel;
+      const airDist = stageNm + 22;
+      const taxiFuel = 110 + 0.011 * totThrust * tsfc;
+      const climbOverhead = 0.0135 * landW * (tsfc / 0.60);
+      const wStart = landW * Math.exp(((airDist - 25) * tsfc) / (V * ldCruise));
+      const blockFuelLb = Math.round((wStart - landW) + climbOverhead + taxiFuel);
+      const flightHr = stageNm / (V * 0.91) + 0.12;
+      const blockHr = flightHr + 0.22;
+
+      // 4. Direct Operating Cost (Constant-2026-USD new-build airline basis)
+      const fuelCost = (blockFuelLb / 6.70) * fuelGalPrice;
+      const fas = ac.isVip ? 1 : calcFAs(ac);
+      const pilotRate = 470 + 2.35 * (ac.mtow / 1000);
+      const crewCost = (pilotRate + fas * 105) * blockHr;
+      const afMaint = (155 + 3.4 * (ac.oew / 1000)) * flightHr + (95 + 1.8 * (ac.oew / 1000));
+      const engMaint = ac.engCount * (85 * flightHr + 65) + (totThrust / 1000) * (6.2 * flightHr + 4.4);
+      const maintCost = afMaint + engMaint;
+      const feesCost = 3.30 * (ac.mtow / 1000) + 0.85 * (stageNm / 100) * Math.sqrt(ac.mtow / 2204.6) + 160 + 2.50 * pax;
+
+      let buildMult = 1.0;
+      if (ac.isVip) buildMult = 1.45;
+      else if (ac.family === 'gulfstream') buildMult = (ac.id === 'G2800') ? 1.06 : 1.22;
+      else if (ac.family === 'falcon') buildMult = (ac.eis >= 2010) ? 1.22 : 1.14;
+      else if (ac.id.startsWith('A220') || ac.id.endsWith('E2')) buildMult = 1.05;
+      const estPriceM = (5.5 + 0.64 * (ac.oew / 1000) + 0.22 * (totThrust / 1000) + 0.9 * ac.engCount) * buildMult;
+
+      const turnsPerDay = Math.min(8, 13.5 / (blockHr + 0.58));
+      const annualBlockHrs = turnsPerDay * blockHr * 335;
+      const ownerCost = ((estPriceM * 0.085 * 1e6) / annualBlockHrs) * blockHr;
+
+      const cashTrip = fuelCost + crewCost + maintCost + feesCost;
+      const totTrip = cashTrip + ownerCost;
+      const asm = pax * (stageNm * 1.15078);
+      return {
+        blockFuelLb,
+        fuelPerPaxLb: blockFuelLb / pax,
+        blockHr,
+        ldCruise,
+        tsfc,
+        fuelCost,
+        crewCost,
+        maintCost,
+        feesCost,
+        ownerCost,
+        cashTrip,
+        totTrip,
+        cashCasm: (cashTrip / asm) * 100,
+        casm: (totTrip / asm) * 100,
+        overRange: stageNm > ac.range
+      };
+    }
+
+    const fmtFuelPrice = () => isMetric() ? `$${(state.fuelPrice / 3.78541).toFixed(2)}/L` : `$${state.fuelPrice.toFixed(2)}/gal`;
+    const fmtFuelMass = (lb) => isMetric() ? `${Math.round(lb * LB_TO_KG).toLocaleString()} kg` : `${Math.round(lb).toLocaleString()} lb`;
+    const fmtFuelMassD = (lb) => {
+      const v = isMetric() ? Math.round(lb * LB_TO_KG) : Math.round(lb);
+      return `${v >= 0 ? '+' : ''}${v.toLocaleString()} ${isMetric() ? 'kg' : 'lb'}`;
+    };
+    const fmtBlockTime = (hr) => {
+      const totMin = Math.round(hr * 60);
+      return `${Math.floor(totMin / 60)}h ${String(totMin % 60).padStart(2, '0')}m`;
+    };
+
     function getActiveFleet() { return FLEET.filter(a => state.activeIds.has(a.id)); }
+    function getMetricVal(ac, key) {
+      if (key === 'tw') return calcTW(ac);
+      if (key === 'wl') return calcWL(ac);
+      if (key === 'pax') return calcPax(ac);
+      if (key === 'ld') return calcLD(ac);
+      if (key === 'totalH') return calcTotalH(ac);
+      if (key === 'casm') return calcEconomics(ac).casm;
+      if (key === 'cashCasm') return calcEconomics(ac).cashCasm;
+      if (key === 'blockFuel') return calcEconomics(ac).blockFuelLb;
+      if (key === 'fuelPerPax') return calcEconomics(ac).fuelPerPaxLb;
+      if (key === 'tripCost') return calcEconomics(ac).totTrip;
+      return ac[key];
+    }
+    function sortFleetByKey(list, key, asc) {
+      const isEcon = LOWER_BETTER_KEYS.has(key);
+      return [...list].sort((a, b) => {
+        if (isEcon) {
+          const oa = state.stageNm > a.range ? 1 : 0;
+          const ob = state.stageNm > b.range ? 1 : 0;
+          if (oa !== ob) return oa - ob;
+        }
+        const va = getMetricVal(a, key), vb = getMetricVal(b, key);
+        if (typeof va === 'string') return asc ? va.localeCompare(vb) : vb.localeCompare(va);
+        return asc ? va - vb : vb - va;
+      });
+    }
+    function getSortedStageFleet() {
+      const key = state.orderSource === 'rankings' ? state.rankMetric : state.sortKey;
+      const asc = state.orderSource === 'rankings' ? LOWER_BETTER_KEYS.has(key) : state.sortAsc;
+      return sortFleetByKey(getActiveFleet(), key, asc);
+    }
     function getAnalyticsFleet() {
       if (state.view === 'cabin' || state.view === 'ghost') {
         const a = getById(state.compareA), b = getById(state.compareB);
@@ -2041,7 +2191,7 @@
       // Seamless spine Y at finRootTrailX: seat cleanly inside upper tailcone when solid, exact spine when ghost
       const spineAtFinTrailY = isGhost ? (crownY + H * 0.22) : (fuse.tailTipY - H * 0.01);
 
-      let out = `<g class="ac-side ac-clickable" data-id="${ac.id}" ${isGhost ? `opacity="${state.ghostOpacity}"` : ''}>`;
+      let out = `<g class="ac-side ac-clickable${isGhost ? ' ghost-layer' : ''}" data-id="${ac.id}" ${isGhost ? `opacity="${state.ghostOpacity}"` : ''}>`;
       out += `<defs><clipPath id="${clipId}"><path d="${fuse.d}"/></clipPath></defs>`;
 
       // 1. Vertical Tail Fin (cleanly terminated along upper spine so Ghost Overlay has zero interior bleed!)
@@ -2183,17 +2333,23 @@
           const rpStr = it.rightPillar !== null ? (isMetric() ? `${(it.rightPillar * FT_TO_M).toFixed(2)} m` : `${it.rightPillar.toFixed(2)} ft`) : '—';
           const hudAttrs = `class="bay-hover" data-ac="${ac.name}" data-bay="${it.label}" data-nose="${nm.tag}" data-sta="${it.cx.toFixed(2)}" data-wspec="${ws.desc}" data-lp="${lpStr}" data-rp="${rpStr}"`;
 
+          const isGulfstream = ac.winStyle === 'gulf_oval';
           if (it.isDoor) {
             out += `<rect x="${(cxPx - doorWPx / 2).toFixed(2)}" y="${doorTopY.toFixed(2)}" width="${doorWPx.toFixed(2)}" height="${doorH.toFixed(2)}" rx="${(doorWPx * 0.16).toFixed(2)}" fill="${theme.fuseFill}" stroke="${exitStroke}" stroke-width="${state.layers.exitSpacing ? 1.25 : 0.9}" ${hudAttrs}/>`;
             out += `<line x1="${(cxPx + doorWPx * 0.16).toFixed(2)}" y1="${(doorTopY + doorH * 0.62).toFixed(2)}" x2="${(cxPx + doorWPx * 0.30).toFixed(2)}" y2="${(doorTopY + doorH * 0.62).toFixed(2)}" stroke="${strokeCol}" stroke-width="0.9"/>`;
-            if (!ac.isVip) {
+            if (!ac.isVip && !isGulfstream) {
               const pW = doorWPx * 0.32;
               const pH = Math.min(ws.h * s * 0.72, doorH * 0.28);
               out += `<rect x="${(cxPx - pW / 2).toFixed(2)}" y="${(winCY - pH / 2).toFixed(2)}" width="${pW.toFixed(2)}" height="${pH.toFixed(2)}" rx="${(pW * 0.35).toFixed(2)}" ry="${(pW * 0.35).toFixed(2)}" fill="${theme.winFill}" stroke="${strokeCol}" stroke-width="0.7" ${hudAttrs}/>`;
             }
           } else if (it.tok === 'E') {
-            const hatchW = Math.max(ws.w * s * 1.18, 2.0 * s);
-            out += `<rect x="${(cxPx - hatchW / 2).toFixed(2)}" y="${exitTopY.toFixed(2)}" width="${hatchW.toFixed(2)}" height="${exitH.toFixed(2)}" rx="2" fill="none" stroke="${exitStroke}" stroke-width="${state.layers.exitSpacing ? 1.3 : 0.9}" ${hudAttrs}/>`;
+            if (isGulfstream) {
+              const sqSize = ws.w * s * 1.24;
+              out += `<rect x="${(cxPx - sqSize / 2).toFixed(2)}" y="${(winCY - sqSize / 2).toFixed(2)}" width="${sqSize.toFixed(2)}" height="${sqSize.toFixed(2)}" rx="2.5" fill="none" stroke="${exitStroke}" stroke-width="${state.layers.exitSpacing ? 1.3 : 0.9}" ${hudAttrs}/>`;
+            } else {
+              const hatchW = Math.max(ws.w * s * 1.18, 2.0 * s);
+              out += `<rect x="${(cxPx - hatchW / 2).toFixed(2)}" y="${exitTopY.toFixed(2)}" width="${hatchW.toFixed(2)}" height="${exitH.toFixed(2)}" rx="2" fill="none" stroke="${exitStroke}" stroke-width="${state.layers.exitSpacing ? 1.3 : 0.9}" ${hudAttrs}/>`;
+            }
             out += drawWindow(cxPx, winCY, ac.winStyle, s, theme.winFill, strokeCol, hudAttrs);
           } else {
             out += drawWindow(cxPx, winCY, ac.winStyle, s, theme.winFill, strokeCol, hudAttrs);
@@ -2374,7 +2530,7 @@
       const fillCol = isGhost ? 'none' : theme.fuseFill;
       const strokeCol = isGhost ? ghostColor : theme.fuseStroke;
 
-      let out = `<g class="ac-top ac-clickable" data-id="${ac.id}" ${isGhost ? `opacity="${state.ghostOpacity}"` : ''}>`;
+      let out = `<g class="ac-top ac-clickable${isGhost ? ' ghost-layer' : ''}" data-id="${ac.id}" ${isGhost ? `opacity="${state.ghostOpacity}"` : ''}>`;
 
       // 1. Wings with Yehudi trailing-edge break & distinct wingtip geometry
       const rootC = ac.wingRootChord * s;
@@ -2531,10 +2687,15 @@
             else aftDoorFt = it.cx;
           }
         } else if (it.tok === 'E') {
-          const ew = 1.9 * s;
-          const eTop = crownY + H * vr.exitTopRatio;
-          const eBot = crownY + H * vr.exitBotRatio;
-          out += `<rect x="${(ix - ew / 2).toFixed(1)}" y="${eTop.toFixed(1)}" width="${ew.toFixed(1)}" height="${(eBot - eTop).toFixed(1)}" rx="2" fill="#f43f5e" fill-opacity="0.09" stroke="#f43f5e" stroke-width="0.8" stroke-dasharray="2,2"/>`;
+          if (ac.winStyle === 'gulf_oval') {
+            const sq = WIN_SPECS.gulf_oval.w * s * 1.24;
+            out += `<rect x="${(ix - sq / 2).toFixed(1)}" y="${(winCY - sq / 2).toFixed(1)}" width="${sq.toFixed(1)}" height="${sq.toFixed(1)}" rx="2" fill="#f43f5e" fill-opacity="0.09" stroke="#f43f5e" stroke-width="0.8" stroke-dasharray="2,2"/>`;
+          } else {
+            const ew = 1.9 * s;
+            const eTop = crownY + H * vr.exitTopRatio;
+            const eBot = crownY + H * vr.exitBotRatio;
+            out += `<rect x="${(ix - ew / 2).toFixed(1)}" y="${eTop.toFixed(1)}" width="${ew.toFixed(1)}" height="${(eBot - eTop).toFixed(1)}" rx="2" fill="#f43f5e" fill-opacity="0.09" stroke="#f43f5e" stroke-width="0.8" stroke-dasharray="2,2"/>`;
+          }
         }
       });
 
@@ -2724,17 +2885,24 @@
       const subCtrl = document.getElementById('subControls');
       const presetBar = document.getElementById('presetBar');
       const deltaGrid = document.getElementById('deltaGrid');
-      const list = getActiveFleet();
+      const list = getSortedStageFleet();
 
       subCtrl.style.display = 'none';
       presetBar.style.display = 'none';
       deltaGrid.style.display = 'none';
 
+      const hdrHint = document.getElementById('headerHint');
+      if (hdrHint) {
+        hdrHint.textContent = state.view === 'side'
+          ? 'Hover windows or doors for station details; click any aircraft for specs.'
+          : 'Click any aircraft for specs.';
+      }
+
       if (state.view === 'side') {
         const activeP = QUICK_PRESETS.find(p => p.id === state.activePreset);
         document.getElementById('stageTitle').textContent = activeP ? `Side Profile — ${activeP.label}` : 'Side Profile';
         document.getElementById('stageCount').textContent = `${list.length} Aircraft`;
-        document.getElementById('stageSub').textContent = '1:1 scale • nose left';
+        document.getElementById('stageSub').textContent = '';
         const s = state.zoom;
         const maxLenPx = Math.max(...list.map(a => a.len), 155) * s;
         const svgW = Math.max(1260, Math.round(330 + maxLenPx + 125));
@@ -2787,7 +2955,7 @@
       else if (state.view === 'top') {
         document.getElementById('stageTitle').textContent = 'Top-Down Planform';
         document.getElementById('stageCount').textContent = `${list.length} Aircraft`;
-        document.getElementById('stageSub').textContent = '1:1 scale • nose left';
+        document.getElementById('stageSub').textContent = '';
         const s = Math.max(3.4, state.zoom * 0.58);
         const maxLenPx = Math.max(...list.map(a => a.len), 155) * s;
         const svgW = Math.max(1180, Math.round(320 + maxLenPx + 120));
@@ -2829,9 +2997,10 @@
       }
 
       else if (state.view === 'ghost') {
-        document.getElementById('stageTitle').textContent = 'Ghost Overlay';
-        document.getElementById('stageCount').textContent = '1:1';
-        document.getElementById('stageSub').textContent = 'Direct comparison';
+        const isSideCab = state.ghostMode === 'cabin';
+        document.getElementById('stageTitle').textContent = isSideCab ? 'Side Cabin Comparison' : 'Ghost Overlay';
+        document.getElementById('stageCount').textContent = '2 Aircraft';
+        document.getElementById('stageSub').textContent = '';
         subCtrl.style.display = 'flex';
         presetBar.style.display = 'flex';
         deltaGrid.style.display = 'grid';
@@ -2841,12 +3010,13 @@
         const optsHtml = (selId) => FLEET.map(a => `<option value="${a.id}" ${a.id === selId ? 'selected' : ''}>${a.name}</option>`).join('');
 
         subCtrl.innerHTML = `
-          <label style="font-size:11px;color:var(--accent);font-weight:700;">Primary (Solid):</label>
+          <label style="font-size:11px;color:var(--accent);font-weight:700;">${isSideCab ? 'Top:' : 'Primary (Solid):'}</label>
           <select id="ghostASel">${optsHtml(state.compareA)}</select>
-          <label style="font-size:11px;color:#f59e0b;font-weight:700;">Ghost (Dashed):</label>
+          <label style="font-size:11px;color:#f59e0b;font-weight:700;">${isSideCab ? 'Bottom:' : 'Ghost (Dashed):'}</label>
           <select id="ghostBSel">${optsHtml(state.compareB)}</select>
+          ${!isSideCab ? `
           <label style="font-size:11px;color:var(--text-muted);">Opacity:</label>
-          <input id="ghostOpRange" type="range" min="0.2" max="1" step="0.05" value="${state.ghostOpacity}" style="width:85px;"/>
+          <input id="ghostOpRange" type="range" min="0.2" max="1" step="0.05" value="${state.ghostOpacity}" style="width:85px;"/>` : ''}
           <div class="control-pill">
             <button id="ghostSideBtn" class="${state.ghostMode === 'side' ? 'active' : ''}">Side</button>
             <button id="ghostTopBtn" class="${state.ghostMode === 'top' ? 'active' : ''}">Top-Down</button>
@@ -2857,7 +3027,13 @@
 
         document.getElementById('ghostASel').onchange = (e) => { state.compareA = e.target.value; state.selectedId = e.target.value; renderStage(); renderAnalytics(); };
         document.getElementById('ghostBSel').onchange = (e) => { state.compareB = e.target.value; renderStage(); renderAnalytics(); };
-        document.getElementById('ghostOpRange').oninput = (e) => { state.ghostOpacity = parseFloat(e.target.value); renderStage(); };
+        const opRange = document.getElementById('ghostOpRange');
+        if (opRange) {
+          opRange.oninput = (e) => {
+            state.ghostOpacity = parseFloat(e.target.value);
+            stage.querySelectorAll('.ghost-layer').forEach(el => el.setAttribute('opacity', state.ghostOpacity));
+          };
+        }
         document.getElementById('ghostSideBtn').onclick = () => { state.ghostMode = 'side'; renderStage(); };
         document.getElementById('ghostTopBtn').onclick = () => { state.ghostMode = 'top'; renderStage(); };
         document.getElementById('ghostCabinBtn').onclick = () => { state.ghostMode = 'cabin'; renderStage(); };
@@ -2892,14 +3068,17 @@
         stage.innerHTML = svg;
 
         const fmtD = (v, unit, dec = 1) => `${v >= 0 ? '+' : ''}${v.toFixed(dec)}${unit}`;
+        const ecA = calcEconomics(acA), ecB = calcEconomics(acB);
+        const fuelPct = ((ecA.blockFuelLb - ecB.blockFuelLb) / ecB.blockFuelLb) * 100;
         const cards = [
           { lbl: 'Length Δ', val: fmtLenD(acA.len - acB.len, 1), sub: `${fmtLen(acA.len)} vs ${fmtLen(acB.len)}` },
           { lbl: 'Span Δ', val: fmtLenD(acA.span - acB.span, 1), sub: `${fmtLen(acA.span)} vs ${fmtLen(acB.span)}` },
-          { lbl: 'Fuselage H Δ', val: fmtLenD(acA.fusH - acB.fusH, 2), sub: `${fmtLen(acA.fusH, 2)} vs ${fmtLen(acB.fusH, 2)}` },
           { lbl: 'OEW Δ', val: fmtMassKD(acA.oew - acB.oew), sub: `${fmtMassCol(acA.oew)} vs ${fmtMassCol(acB.oew)}` },
           { lbl: 'MTOW Δ', val: fmtMassKD(acA.mtow - acB.mtow), sub: `${fmtMassCol(acA.mtow)} vs ${fmtMassCol(acB.mtow)}` },
           { lbl: 'Range Δ', val: fmtD(acA.range - acB.range, ' nm', 0), sub: `${acA.range} vs ${acB.range} nm` },
-          { lbl: 'Capacity Δ', val: fmtD(calcPax(acA) - calcPax(acB), ' pax', 0), sub: state.cabinClass === 'Y' ? `${calcPax(acA)} vs ${calcPax(acB)} @ ${fmtPitch()}` : `${calcPax(acA)} (${calcCabinLayout(acA).summary}) vs ${calcPax(acB)} (${calcCabinLayout(acB).summary})` }
+          { lbl: 'Capacity Δ', val: fmtD(calcPax(acA) - calcPax(acB), ' pax', 0), sub: state.cabinClass === 'Y' ? `${calcPax(acA)} vs ${calcPax(acB)} @ ${fmtPitch()}` : `${calcPax(acA)} (${calcCabinLayout(acA).summary}) vs ${calcPax(acB)} (${calcCabinLayout(acB).summary})` },
+          { lbl: `Fuel Δ (${state.stageNm}nm)`, val: `${fmtFuelMassD(ecA.blockFuelLb - ecB.blockFuelLb)} (${fmtD(fuelPct, '%', 1)})`, sub: `${fmtFuelMass(ecA.blockFuelLb)}${ecA.overRange ? ' ⚠' : ''} vs ${fmtFuelMass(ecB.blockFuelLb)}${ecB.overRange ? ' ⚠' : ''}` },
+          { lbl: `CASM Δ (${state.stageNm}nm)`, val: fmtD(ecA.casm - ecB.casm, '¢', 2), sub: `${ecA.casm.toFixed(2)}¢${ecA.overRange ? ' ⚠' : ''} vs ${ecB.casm.toFixed(2)}¢${ecB.overRange ? ' ⚠' : ''}` }
         ];
         deltaGrid.innerHTML = cards.map(c => `<div class="delta-card"><div class="d-lbl">${c.lbl}</div><div class="d-val">${c.val}</div><div class="d-sub">${c.sub}</div></div>`).join('');
       }
@@ -2907,8 +3086,8 @@
       else if (state.view === 'cabin') {
         const isFront = state.cabinMode === 'front';
         document.getElementById('stageTitle').textContent = isFront ? 'Front End-On View' : 'Cabin Cross-Sections';
-        document.getElementById('stageCount').textContent = '1:1';
-        document.getElementById('stageSub').textContent = isFront ? 'Wings, engines, gear & tail • true scale' : '1+1 / 1+2 / 2+2 / 2+3';
+        document.getElementById('stageCount').textContent = '2 Aircraft';
+        document.getElementById('stageSub').textContent = '';
         subCtrl.style.display = 'flex';
 
         const acA = getById(state.compareA);
@@ -3321,32 +3500,25 @@
       right.innerHTML = '';
 
       if (state.analyticsTab === 'matrix') {
-        const list = [...getAnalyticsFleet()].sort((a, b) => {
-          const val = (x) => {
-            if (state.sortKey === 'tw') return calcTW(x);
-            if (state.sortKey === 'wl') return calcWL(x);
-            if (state.sortKey === 'pax') return calcPax(x);
-            if (state.sortKey === 'ld') return calcLD(x);
-            if (state.sortKey === 'totalH') return calcTotalH(x);
-            return x[state.sortKey];
-          };
-          const va = val(a), vb = val(b);
-          if (typeof va === 'string') return state.sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
-          return state.sortAsc ? va - vb : vb - va;
-        });
+        const list = sortFleetByKey(getAnalyticsFleet(), state.sortKey, state.sortAsc);
 
         const cols = [
           { k: 'name', l: 'Model' }, { k: 'eis', l: 'EIS' }, { k: 'len', l: 'Length' },
           { k: 'span', l: 'Span' }, { k: 'totalH', l: 'Height' },
           { k: 'pax', l: `Pax (${fmtCabinModeTag()})` }, { k: 'oew', l: isMetric() ? 'OEW (t)' : 'OEW' }, { k: 'mtow', l: isMetric() ? 'MTOW (t)' : 'MTOW' },
-          { k: 'wl', l: isMetric() ? 'W/S (kg/m²)' : 'W/S' }, { k: 'tw', l: 'T/W' }, { k: 'range', l: 'Range' }
+          { k: 'wl', l: isMetric() ? 'W/S (kg/m²)' : 'W/S' }, { k: 'tw', l: 'T/W' }, { k: 'range', l: 'Range' },
+          { k: 'blockFuel', l: `Fuel (${state.stageNm}nm)` }, { k: 'casm', l: `CASM (${state.stageNm}nm)` }
         ];
 
         body.innerHTML = `<div class="table-wrap"><table>
           <thead><tr>${cols.map(c => `<th data-sort="${c.k}">${c.l} ${state.sortKey === c.k ? (state.sortAsc ? '▲' : '▼') : ''}</th>`).join('')}<th>LRC / HSC / Mmo</th></tr></thead>
           <tbody>
-            ${list.map(ac => `<tr data-id="${ac.id}" class="${ac.id === state.selectedId ? 'selected-row' : ''}">
-              <td style="font-weight:700;"><span class="fam-tag fam-${ac.family}" style="margin-right:6px;">${ac.family.slice(0,3)}</span>${ac.name}</td>
+            ${list.map(ac => {
+              const ec = calcEconomics(ac);
+              const orStyle = ec.overRange ? ' style="opacity:0.55;" title="Stage exceeds full-pax IFR range"' : '';
+              const orTag = ec.overRange ? ' <span style="color:#f59e0b;font-size:10px;">&gt;R</span>' : '';
+              return `<tr data-id="${ac.id}" class="${ac.id === state.selectedId ? 'selected-row' : ''}">
+              <td style="font-weight:700;"><span class="fleet-dot" style="display:inline-block;margin-right:7px;background:${FAMILY_COLORS[ac.family]};"></span>${ac.name}</td>
               <td class="mono">${ac.eis}</td>
               <td class="mono">${fmtLen(ac.len)}</td>
               <td class="mono">${fmtLen(ac.span)}</td>
@@ -3357,8 +3529,11 @@
               <td class="mono">${fmtWLNum(calcWL(ac))}</td>
               <td class="mono">${calcTW(ac).toFixed(3)}</td>
               <td class="mono">${ac.range.toLocaleString()} nm</td>
+              <td class="mono"${orStyle}>${fmtFuelMass(ec.blockFuelLb)}${orTag}</td>
+              <td class="mono"${orStyle}>${ec.casm.toFixed(2)}¢${orTag}</td>
               <td class="mono">${fmtSpeeds(ac)}</td>
-            </tr>`).join('')}
+            </tr>`;
+            }).join('')}
           </tbody>
         </table></div>`;
 
@@ -3366,7 +3541,9 @@
           th.onclick = () => {
             const k = th.dataset.sort;
             if (state.sortKey === k) state.sortAsc = !state.sortAsc;
-            else { state.sortKey = k; state.sortAsc = false; }
+            else { state.sortKey = k; state.sortAsc = (k === 'name' || k === 'eis' || LOWER_BETTER_KEYS.has(k)); }
+            state.orderSource = 'matrix';
+            renderStage();
             renderAnalytics();
           };
         });
@@ -3383,6 +3560,11 @@
 
       else if (state.analyticsTab === 'rankings') {
         const metrics = [
+          { k: 'casm', l: `CASM — Total DOC @ ${state.stageNm} nm (¢/ASM)`, fn: a => calcEconomics(a).casm, fmt: (v, ac) => `${v.toFixed(2)} ¢/ASM${ac && state.stageNm > ac.range ? ' (>Range)' : ''}` },
+          { k: 'cashCasm', l: `Cash CASM — Ex-Lease @ ${state.stageNm} nm (¢/ASM)`, fn: a => calcEconomics(a).cashCasm, fmt: (v, ac) => `${v.toFixed(2)} ¢/ASM${ac && state.stageNm > ac.range ? ' (>Range)' : ''}` },
+          { k: 'fuelPerPax', l: `Fuel per Seat @ ${state.stageNm} nm (${isMetric() ? 'kg' : 'lb'}/pax)`, fn: a => calcEconomics(a).fuelPerPaxLb, fmt: (v, ac) => `${isMetric() ? (v * LB_TO_KG).toFixed(1) + ' kg' : v.toFixed(1) + ' lb'}/pax${ac && state.stageNm > ac.range ? ' (>R)' : ''}` },
+          { k: 'blockFuel', l: `Block Fuel @ ${state.stageNm} nm (${isMetric() ? 'kg' : 'lb'})`, fn: a => calcEconomics(a).blockFuelLb, fmt: (v, ac) => `${fmtFuelMass(v)}${ac && state.stageNm > ac.range ? ' (>R)' : ''}` },
+          { k: 'tripCost', l: `Total Trip Cost @ ${state.stageNm} nm ($)`, fn: a => calcEconomics(a).totTrip, fmt: (v, ac) => `$${Math.round(v).toLocaleString()}${ac && state.stageNm > ac.range ? ' (>R)' : ''}` },
           { k: 'range', l: 'Range (nm)', fn: a => a.range, fmt: v => `${v.toLocaleString()} nm` },
           { k: 'oew', l: isMetric() ? 'OEW (kg)' : 'OEW (lb)', fn: a => a.oew, fmt: v => fmtMass(v) },
           { k: 'mtow', l: isMetric() ? 'MTOW (kg)' : 'MTOW (lb)', fn: a => a.mtow, fmt: v => fmtMass(v) },
@@ -3391,17 +3573,23 @@
           { k: 'pax', l: `Capacity (${fmtCabinModeTag()})`, fn: a => calcPax(a), fmt: (v, ac) => (state.cabinClass === 'Y' || !ac || ac.isVip) ? `${v} pax` : `${v} pax (${calcCabinLayout(ac).summary})` }
         ];
         right.innerHTML = `<select id="rankMetricSel">${metrics.map(m => `<option value="${m.k}" ${m.k === state.rankMetric ? 'selected' : ''}>${m.l}</option>`).join('')}</select>`;
-        document.getElementById('rankMetricSel').onchange = (e) => { state.rankMetric = e.target.value; renderAnalytics(); };
+        document.getElementById('rankMetricSel').onchange = (e) => { state.rankMetric = e.target.value; state.orderSource = 'rankings'; renderStage(); renderAnalytics(); };
 
         const m = metrics.find(x => x.k === state.rankMetric) || metrics[0];
-        const list = [...getAnalyticsFleet()].sort((a, b) => m.fn(b) - m.fn(a));
-        const maxVal = Math.max(...list.map(m.fn), 1);
+        const lowerBetter = LOWER_BETTER_KEYS.has(m.k);
+        const list = sortFleetByKey(getAnalyticsFleet(), m.k, lowerBetter);
+        // Reference bar scale excludes 10-19 seat VIP outliers when commercial airliners are present so bars stay legible
+        const airlinerPool = lowerBetter ? list.filter(a => !a.isVip && state.stageNm <= a.range) : [];
+        const refPool = airlinerPool.length ? airlinerPool : list;
+        const maxVal = Math.max(...refPool.map(m.fn), 1);
 
         body.innerHTML = `<div class="rankings-wrap">${list.map(ac => {
           const val = m.fn(ac);
-          return `<div class="rank-row" data-id="${ac.id}">
+          const over = lowerBetter && state.stageNm > ac.range;
+          const pct = Math.min(100, (val / maxVal) * 100).toFixed(1);
+          return `<div class="rank-row" data-id="${ac.id}" style="${over ? 'opacity:0.52;' : ''}">
             <div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${ac.name}</div>
-            <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:${(val/maxVal*100).toFixed(1)}%;background:${FAMILY_COLORS[ac.family]};"></div></div>
+            <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:${pct}%;background:${FAMILY_COLORS[ac.family]};"></div></div>
             <div class="mono" style="text-align:right;font-size:11.5px;">${m.fmt(val, ac)}</div>
           </div>`;
         }).join('')}</div>`;
@@ -3426,7 +3614,7 @@
 
         body.innerHTML = `<div class="dossier-grid">
           <div class="dossier-box">
-            <h3>OEM Proportions &amp; Performance</h3>
+            <h3>Dimensions &amp; Performance</h3>
             <div class="kv-list">
               <span class="kv-k">Model / EIS</span><span class="kv-v">${ac.name} (${ac.eis})</span>
               <span class="kv-k">Overall / Fuselage L</span><span class="kv-v">${fmtLen(ac.len)} OA / ${fmtLen(calcFusLen(ac))} Fus</span>
@@ -3435,7 +3623,7 @@
               <span class="kv-k">Gear / Fin / Overall H</span><span class="kv-v">${fmtLen(ac.gearH)} / ${fmtLen(ac.finAboveCrown)} / ${fmtLen(calcTotalH(ac))}</span>
               <span class="kv-k">MTOW / OEW</span><span class="kv-v">${isMetric() ? `${Math.round(ac.mtow * LB_TO_KG).toLocaleString()} / ${Math.round(ac.oew * LB_TO_KG).toLocaleString()} kg` : `${ac.mtow.toLocaleString()} / ${ac.oew.toLocaleString()} lb`}</span>
               <span class="kv-k">W/S • Static T/W</span><span class="kv-v">${fmtWL(calcWL(ac))} • ${calcTW(ac).toFixed(3)}</span>
-              <span class="kv-k">Certified Engines</span><span class="kv-v">${fmtEngines(ac)}</span>
+              <span class="kv-k">Engines</span><span class="kv-v">${fmtEngines(ac)}</span>
             </div>
           </div>
           <div class="dossier-box">
@@ -3448,11 +3636,25 @@
               <span class="kv-k">Range</span><span class="kv-v">${ac.range.toLocaleString()} nm</span>
               <span class="kv-k">LRC / HSC / Mmo</span><span class="kv-v">${fmtSpeeds(ac)}</span>
             </div>
+            <p style="font-size:11.5px;line-height:1.5;color:var(--text-muted);margin-top:10px;padding-top:8px;border-top:1px solid var(--border);">${ac.note}</p>
           </div>
-          <div class="dossier-box">
-            <h3>Notes</h3>
-            <p style="font-size:12px;line-height:1.55;">${ac.note}</p>
-          </div>
+          ${(() => {
+            const ec = calcEconomics(ac);
+            const burnRateStr = isMetric() ? `${Math.round((ec.blockFuelLb / ec.blockHr) * LB_TO_KG).toLocaleString()} kg/h` : `${Math.round(ec.blockFuelLb / ec.blockHr).toLocaleString()} lb/h`;
+            const perPaxStr = isMetric() ? `${(ec.fuelPerPaxLb * LB_TO_KG).toFixed(1)} kg/pax` : `${ec.fuelPerPaxLb.toFixed(1)} lb/pax`;
+            return `<div class="dossier-box">
+            <h3>Operating Economics (@ ${state.stageNm} nm • ${fmtFuelPrice()})</h3>
+            <div class="kv-list">
+              <span class="kv-k">Cruise L/D • Inst. TSFC</span><span class="kv-v">${ec.ldCruise.toFixed(1)} • ${ec.tsfc.toFixed(3)} lb/lbf·h</span>
+              <span class="kv-k">Block Time • Fuel</span><span class="kv-v">${fmtBlockTime(ec.blockHr)} • ${fmtFuelMass(ec.blockFuelLb)} (${burnRateStr})</span>
+              <span class="kv-k">Fuel per Seat</span><span class="kv-v">${perPaxStr} (${(ec.fuelPerPaxLb / 6.70).toFixed(1)} US gal)</span>
+              <span class="kv-k">Fuel / Crew / Maint</span><span class="kv-v">$${Math.round(ec.fuelCost).toLocaleString()} / $${Math.round(ec.crewCost).toLocaleString()} / $${Math.round(ec.maintCost).toLocaleString()}</span>
+              <span class="kv-k">Fees / Est. Lease</span><span class="kv-v">$${Math.round(ec.feesCost).toLocaleString()} / $${Math.round(ec.ownerCost).toLocaleString()}</span>
+              <span class="kv-k">Trip Cost (Cash / Total)</span><span class="kv-v">$${Math.round(ec.cashTrip).toLocaleString()} / $${Math.round(ec.totTrip).toLocaleString()}</span>
+              <span class="kv-k">Cash / Total CASM</span><span class="kv-v" style="color:var(--accent);font-weight:700;">${ec.cashCasm.toFixed(2)}¢ / ${ec.casm.toFixed(2)}¢ per ASM${ec.overRange ? ' ⚠ &gt;Range' : ''}</span>
+            </div>
+          </div>`;
+          })()}
         </div>`;
       }
 
@@ -3474,7 +3676,7 @@
           </div>
           <div class="dossier-box">
             <h3>The 2000s: Too Expensive at the Wrong Time</h3>
-            <p style="font-size:12px;line-height:1.6;margin-bottom:8px;">When airlines ask for a twin engine Falcon 9000, Dassault builds the <strong>Falcon 4000</strong> from the Falcon 2000EX. Dropping the center engine cuts range and weight capacity, capping it at 40 to 44 seats while giving away the overwater and high altitude edge that kept the 9000 alive.</p>
+            <p style="font-size:12px;line-height:1.6;margin-bottom:8px;">When airlines ask for a twin engine Falcon 9000, Dassault builds the <strong>Falcon 4000</strong> from the Falcon 2000EX. Dropping the center engine cuts range and weight capacity, capping it at 40 to 44 seats while giving away the overwater and high altitude edge that kept the 9000 alive. To protect its existing niche operators, Dassault refreshes the 50 seat trijet as the <strong>Falcon 9000EX EASy</strong> with newer TFE731-60 engines and the EASy flight deck.</p>
             <p style="font-size:12px;line-height:1.6;margin-bottom:8px;">General Dynamics stretches the G550 into the 60 and 70 seat <strong>G5500</strong> and <strong>G5700</strong>, but their large engines and high price lose out once Embraer launches the wider four abreast E170 and E175.</p>
             <p style="font-size:12px;line-height:1.6;">Dassault pairs fly by wire controls with the larger Falcon 7X and 8X wing for the <strong>Falcon 70X</strong> and <strong>80X</strong>, which fill a small Arctic, mining, and mountain niche during years of expensive fuel.</p>
           </div>
@@ -3497,7 +3699,7 @@
     // 11. THEME APPLICATION, EXPORT SVG & DEFENSIVE INITIALIZATION
     // =========================================================================
     function applyTheme(key) {
-      const t = THEMES[key] || THEMES.aeroCadDark;
+      const t = THEMES[key] || THEMES.darkBlue;
       const r = document.documentElement.style;
       r.setProperty('--bg', t.bg);
       r.setProperty('--surface', t.surface);
@@ -3507,6 +3709,8 @@
       r.setProperty('--text-muted', t.muted);
       r.setProperty('--accent', t.accent);
       r.setProperty('--accent-2', t.accent2);
+      r.setProperty('--accent-fg', t.accentFg);
+      r.setProperty('--hover-bg', t.hoverBg);
     }
 
     function exportCurrentSvg() {
@@ -3516,7 +3720,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `aero-cad-v313-${state.view}-${state.theme}.svg`;
+      a.download = `rj-comparator-${state.view}-${state.theme}.svg`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -3623,6 +3827,23 @@
           renderAnalytics();
         };
 
+        const stageNmRange = document.getElementById('stageNmRange');
+        const stageNmVal = document.getElementById('stageNmVal');
+        const fuelPriceRange = document.getElementById('fuelPriceRange');
+        const fuelPriceVal = document.getElementById('fuelPriceVal');
+        stageNmRange.oninput = (e) => {
+          state.stageNm = parseInt(e.target.value, 10);
+          stageNmVal.textContent = `${state.stageNm} nm`;
+          renderStage();
+          renderAnalytics();
+        };
+        fuelPriceRange.oninput = (e) => {
+          state.fuelPrice = parseFloat(e.target.value);
+          fuelPriceVal.textContent = fmtFuelPrice();
+          renderStage();
+          renderAnalytics();
+        };
+
         const zoomRange = document.getElementById('zoomRange');
         const zoomVal = document.getElementById('zoomVal');
         document.querySelectorAll('#unitGroup button').forEach(btn => {
@@ -3630,6 +3851,7 @@
             state.units = btn.dataset.unit;
             document.querySelectorAll('#unitGroup button').forEach(b => b.classList.toggle('active', b === btn));
             zoomVal.textContent = fmtZoom();
+            fuelPriceVal.textContent = fmtFuelPrice();
             syncPitchControls();
             renderSidebar();
             renderStage();
@@ -3660,6 +3882,10 @@
         document.querySelectorAll('#analyticsTabs button').forEach(btn => {
           btn.onclick = () => {
             state.analyticsTab = btn.dataset.tab;
+            if (state.analyticsTab === 'matrix' || state.analyticsTab === 'rankings') {
+              state.orderSource = state.analyticsTab;
+              renderStage();
+            }
             updateAnalyticsTabButtons();
             renderAnalytics();
           };
