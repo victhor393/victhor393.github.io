@@ -7,3 +7,6 @@
 [submodule "themes/hugo-flex"]
 	path = themes/hugo-flex
 	url = https://github.com/ldeso/hugo-flex.git
+[submodule "public/slop/jet-visualizer"]
+	path = public/slop/jet-visualizer
+	url = /home/victhor/Documents/antigravity/jet-visualizer/
