@@ -9,4 +9,4 @@
 	url = https://github.com/ldeso/hugo-flex.git
 [submodule "public/slop/jet-visualizer"]
 	path = public/slop/jet-visualizer
-	url = /home/victhor/Documents/antigravity/jet-visualizer/
+	url = https://github.com/victhor393/victhor393.github.io/tree/main/public/slop/jet-visualizer.git
